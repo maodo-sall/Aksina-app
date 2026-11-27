@@ -187,13 +187,18 @@
     <span style="font-size:11px;font-weight:900;color:#fff;">AKS</span>
   </div>
   <div id="aiPanel" style="display:none;position:fixed;bottom:76px;right:20px;left:20px;max-width:390px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.25);z-index:90;overflow:hidden;">
-    <div style="background:linear-gradient(135deg,#1E3A5F,#2563EB);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;">
+    <div style="background:linear-gradient(135deg,#1E3A5F,#2563EB);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;position:relative;">
       <div style="color:#fff;font-size:12.5px;font-weight:800;">🤖 Assistant Aksina</div>
-      <button id="aiPanelClose" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;">✕</button>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button id="aiMenuBtn" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;">☰</button>
+        <button id="aiPanelClose" style="background:none;border:none;color:#fff;font-size:16px;cursor:pointer;">✕</button>
+      </div>
+      <div id="aiQuickMenu" style="display:none;position:absolute;top:38px;right:10px;background:#fff;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:95;min-width:230px;overflow-y:auto;max-height:55vh;"></div>
     </div>
     <div id="aiMessages" style="max-height:280px;overflow-y:auto;padding:12px 14px;font-size:12.5px;"></div>
     <div style="display:flex;gap:7px;padding:10px 12px;border-top:1px solid #eee;">
-      <input id="aiInput" placeholder="Que cherchez-vous ?" style="flex:1;border:1.5px solid #E4E9EE;border-radius:9px;padding:9px 11px;font-size:12.5px;font-family:inherit;">
+      <input id="aiInput" placeholder="Dites ou écrivez votre besoin..." style="flex:1;min-width:0;border:1.5px solid #E4E9EE;border-radius:9px;padding:9px 11px;font-size:12.5px;font-family:inherit;">
+      <button id="aiMic" type="button" style="background:#F3F4F6;border:none;border-radius:9px;padding:0 12px;font-size:15px;cursor:pointer;">🎤</button>
       <button id="aiSend" style="background:#E8431A;border:none;color:#fff;border-radius:9px;padding:0 14px;font-weight:700;cursor:pointer;">→</button>
     </div>
   </div>
@@ -241,7 +246,12 @@ async function fetchAll(table){
 }
 
 /* ---- mappers snake_case (base) <-> camelCase (application) ---- */
-function mapCatalogue(r){ return { id:r.id, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, zone:r.zone, produit:r.produit, prix:Number(r.prix), stock:r.stock==null?10:Number(r.stock), photoUrl:r.photo_url||null, createdAt:new Date(r.created_at).getTime() }; }
+function mapCatalogue(r){
+  let photos = [];
+  try{ photos = r.photos_json ? JSON.parse(r.photos_json) : []; } catch(e){ photos = []; }
+  if(!photos.length && r.photo_url) photos = [r.photo_url];
+  return { id:r.id, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, zone:r.zone, produit:r.produit, prix:Number(r.prix), prixDevise:r.prix_devise||'XOF', stock:r.stock==null?10:Number(r.stock), photoUrl:r.photo_url||null, photos, governanceCircuit:!!r.governance_circuit, moderationStatus:r.moderation_status||'approuve', createdAt:new Date(r.created_at).getTime() };
+}
 
 async function uploadProductPhoto(file){
   try{
@@ -260,17 +270,17 @@ async function uploadProductPhoto(file){
     return data.publicUrl;
   } catch(e){ console.error(e); return null; }
 }
-function mapSolicitation(r){ return { id:r.id, clientNom:r.client_nom, clientUserId:r.client_user_id, zone:r.zone, produit:r.produit, quantite:r.quantite, status:r.status, reponse:r.reponse, createdAt:new Date(r.created_at).getTime() }; }
-function mapOrder(r){ return { id:r.id, clientNom:r.client_nom, clientUserId:r.client_user_id, clientZone:r.client_zone, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, vendeurZone:r.vendeur_zone, produit:r.produit, prix:Number(r.prix), status:r.status, factureNum:r.facture_num, ledgerId:r.ledger_id, createdAt:new Date(r.created_at).getTime() }; }
-function mapLivraison(r){ return { id:r.id, produit:r.produit, clientNom:r.client_nom, clientUserId:r.client_user_id, clientZone:r.client_zone, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, vendeurZone:r.vendeur_zone, prix:Number(r.prix), status:r.status, livreurNom:r.livreur_nom, livreurUserId:r.livreur_user_id, createdAt:new Date(r.created_at).getTime() }; }
-function mapBazar(r){ return { id:r.id, titre:r.titre, prix:Number(r.prix), type:r.type||'vendre', photoUrl:r.photo_url||null, auteur:r.auteur, auteurUserId:r.auteur_user_id, zone:r.zone, createdAt:new Date(r.created_at).getTime() }; }
+function mapSolicitation(r){ return { id:r.id, clientNom:r.client_nom, clientUserId:r.client_user_id, clientPays:r.client_pays, zone:r.zone, produit:r.produit, quantite:r.quantite, status:r.status, reponse:r.reponse, photoUrl:r.photo_url||null, createdAt:new Date(r.created_at).getTime() }; }
+function mapOrder(r){ return { id:r.id, clientNom:r.client_nom, clientUserId:r.client_user_id, clientZone:r.client_zone, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, vendeurZone:r.vendeur_zone, produit:r.produit, prix:Number(r.prix), status:r.status, governanceCircuit:!!r.governance_circuit, refundStatus:r.refund_status||'aucun', refundReason:r.refund_reason||null, factureNum:r.facture_num, ledgerId:r.ledger_id, createdAt:new Date(r.created_at).getTime() }; }
+function mapLivraison(r){ return { id:r.id, produit:r.produit, clientNom:r.client_nom, clientUserId:r.client_user_id, clientZone:r.client_zone, clientLat:r.client_lat, clientLng:r.client_lng, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, vendeurZone:r.vendeur_zone, prix:Number(r.prix), status:r.status, livreurNom:r.livreur_nom, livreurUserId:r.livreur_user_id, livreurLat:r.livreur_lat, livreurLng:r.livreur_lng, livreurLatUpdatedAt:r.livreur_lat_updated_at?new Date(r.livreur_lat_updated_at).getTime():null, createdAt:new Date(r.created_at).getTime() }; }
+function mapBazar(r){ return { id:r.id, titre:r.titre, prix:Number(r.prix), type:r.type||'vendre', photoUrl:r.photo_url||null, auteur:r.auteur, auteurUserId:r.auteur_user_id, zone:r.zone, moderationStatus:r.moderation_status||'approuve', createdAt:new Date(r.created_at).getTime() }; }
 
 async function fetchCatalogueAll(){ return (await fetchAll('app_catalogue')).map(mapCatalogue); }
-async function insertCatalogue(item){ const { error } = await sbClient.from('app_catalogue').insert({ id:item.id, vendeur_nom:item.vendeurNom, vendeur_user_id:currentUserId, zone:item.zone, produit:item.produit, prix:item.prix, stock:item.stock, photo_url:item.photoUrl||null }); if(error){ console.error(error); notifyOfflineMode('db'); } }
+async function insertCatalogue(item){ const { error } = await sbClient.from('app_catalogue').insert({ id:item.id, vendeur_nom:item.vendeurNom, vendeur_user_id:currentUserId, zone:item.zone, produit:item.produit, prix:item.prix, prix_devise:item.prixDevise||'XOF', stock:item.stock, photo_url:(item.photos&&item.photos[0])||null, photos_json:JSON.stringify(item.photos||[]), governance_circuit:determinerCircuitGouvernance(item.produit), moderation_status:'approuve' }); if(error){ console.error(error); notifyOfflineMode('db'); } }
 async function updateCatalogueStock(id, stock){ const { error } = await sbClient.from('app_catalogue').update({ stock }).eq('id', id); if(error){ console.error(error); notifyOfflineMode('db'); } }
 
 async function fetchSolicitationsAll(){ return (await fetchAll('app_solicitations')).map(mapSolicitation); }
-async function insertSolicitation(item){ const { error } = await sbClient.from('app_solicitations').insert({ id:item.id, client_nom:item.clientNom, client_user_id:currentUserId, zone:item.zone, produit:item.produit, quantite:item.quantite, status:item.status }); if(error){ console.error(error); notifyOfflineMode('db'); return false; } return true; }
+async function insertSolicitation(item){ const { error } = await sbClient.from('app_solicitations').insert({ id:item.id, client_nom:item.clientNom, client_user_id:currentUserId, client_pays:item.clientPays||null, zone:item.zone, produit:item.produit, quantite:item.quantite, status:item.status, photo_url:item.photoUrl||null }); if(error){ console.error(error); notifyOfflineMode('db'); return false; } return true; }
 async function updateSolicitation(id, patch){
   const dbPatch = {};
   if('status' in patch) dbPatch.status = patch.status;
@@ -280,10 +290,14 @@ async function updateSolicitation(id, patch){
 }
 
 async function fetchOrdersAll(){ return (await fetchAll('app_orders')).map(mapOrder); }
-async function insertOrder(item){ const { error } = await sbClient.from('app_orders').insert({ id:item.id, client_nom:item.clientNom, client_user_id:item.clientUserId||null, client_zone:item.clientZone, vendeur_nom:item.vendeurNom, vendeur_user_id:item.vendeurUserId||null, vendeur_zone:item.vendeurZone, produit:item.produit, prix:item.prix, status:item.status, facture_num:item.factureNum||null, ledger_id:item.ledgerId||null }); if(error){ console.error(error); notifyOfflineMode('db'); } }
+async function insertOrder(item){ const { error } = await sbClient.from('app_orders').insert({ id:item.id, client_nom:item.clientNom, client_user_id:item.clientUserId||null, client_zone:item.clientZone, vendeur_nom:item.vendeurNom, vendeur_user_id:item.vendeurUserId||null, vendeur_zone:item.vendeurZone, produit:item.produit, prix:item.prix, status:item.status, governance_circuit:!!item.governanceCircuit, facture_num:item.factureNum||null, ledger_id:item.ledgerId||null }); if(error){ console.error(error); notifyOfflineMode('db'); } }
 
 async function fetchLivraisonsAll(){ return (await fetchAll('app_livraisons')).map(mapLivraison); }
-async function insertLivraison(item){ const { error } = await sbClient.from('app_livraisons').insert({ id:item.id, produit:item.produit, client_nom:item.clientNom, client_user_id:item.clientUserId||null, client_zone:item.clientZone, vendeur_nom:item.vendeurNom, vendeur_user_id:item.vendeurUserId||null, vendeur_zone:item.vendeurZone, prix:item.prix, status:item.status, livreur_nom:item.livreurNom||null, livreur_user_id:item.livreurUserId||null }); if(error){ console.error(error); notifyOfflineMode('db'); } }
+async function insertLivraison(item){ const { error } = await sbClient.from('app_livraisons').insert({ id:item.id, produit:item.produit, client_nom:item.clientNom, client_user_id:item.clientUserId||null, client_zone:item.clientZone, client_lat:item.clientLat||null, client_lng:item.clientLng||null, vendeur_nom:item.vendeurNom, vendeur_user_id:item.vendeurUserId||null, vendeur_zone:item.vendeurZone, prix:item.prix, status:item.status, livreur_nom:item.livreurNom||null, livreur_user_id:item.livreurUserId||null }); if(error){ console.error(error); notifyOfflineMode('db'); } }
+async function updateLivreurPosition(livraisonId, lat, lng){
+  const { error } = await sbClient.from('app_livraisons').update({ livreur_lat:lat, livreur_lng:lng, livreur_lat_updated_at:new Date().toISOString() }).eq('id', livraisonId);
+  if(error) console.error(error);
+}
 async function updateLivraison(id, patch){
   const dbPatch = {};
   if('status' in patch) dbPatch.status = patch.status;
@@ -294,7 +308,7 @@ async function updateLivraison(id, patch){
 }
 
 async function fetchBazarAll(){ return (await fetchAll('app_bazar')).map(mapBazar); }
-async function insertBazar(item){ const { error } = await sbClient.from('app_bazar').insert({ id:item.id, titre:item.titre, prix:item.prix, type:item.type, photo_url:item.photoUrl||null, auteur:item.auteur, auteur_user_id:currentUserId, zone:item.zone }); if(error){ console.error(error); notifyOfflineMode('db'); } }
+async function insertBazar(item){ const { error } = await sbClient.from('app_bazar').insert({ id:item.id, titre:item.titre, prix:item.prix, type:item.type, photo_url:item.photoUrl||null, auteur:item.auteur, auteur_user_id:currentUserId, zone:item.zone, moderation_status:'approuve' }); if(error){ console.error(error); notifyOfflineMode('db'); } }
 async function updateBazar(id, patch){
   const dbPatch = {};
   if('titre' in patch) dbPatch.titre = patch.titre;
@@ -308,10 +322,10 @@ async function updateBazar(id, patch){
 async function getMyProfile(role){
   const { data, error } = await sbClient.from('app_profiles').select('*').eq('user_id', currentUserId).eq('role', role).maybeSingle();
   if(error){ console.error(error); return null; }
-  return data ? { nom:data.nom, zone:data.zone, disponible: data.disponible !== false, contactEmail:data.contact_email||null, contactPhone:data.contact_phone||null } : null;
+  return data ? { nom:data.nom, zone:data.zone, pays:data.pays||null, lat:data.lat||null, lng:data.lng||null, disponible: data.disponible !== false, contactEmail:data.contact_email||null, contactPhone:data.contact_phone||null } : null;
 }
-async function saveMyProfile(role, nom, zone){
-  const { error } = await sbClient.from('app_profiles').upsert({ user_id:currentUserId, role, nom, zone }, { onConflict:'user_id,role' });
+async function saveMyProfile(role, nom, zone, pays, lat, lng){
+  const { error } = await sbClient.from('app_profiles').upsert({ user_id:currentUserId, role, nom, zone, pays:pays||null, lat:lat||null, lng:lng||null }, { onConflict:'user_id,role' });
   if(error){ console.error(error); notifyOfflineMode('db'); }
 }
 async function setDisponibilite(role, disponible){
@@ -341,11 +355,132 @@ async function setActiveRoleDb(role){
 /* ---- panier (en mémoire, avant commande — pas besoin de persister) ---- */
 let cartItems = [];
 
+/* ================= GOUVERNANCE FINANCIÈRE INTERNE (mécanisme interne, jamais exposé aux utilisateurs) ================= */
 function uid(){ return Math.random().toString(36).slice(2,9) + Date.now().toString(36); }
+
+const MOTS_CIRCUIT_SPECIFIQUE = [
+  'porc','porcs','cochon','jambon','bacon','lard','saucisson','chorizo','pepperoni','charcuterie de porc',
+  'vin','vins','biere','bieres','whisky','whiskey','vodka','rhum','gin','cognac','champagne','liqueur','alcool','alcoolisé','alcoolisée',
+  'pork','ham','wine','beer','wines','beers','alcohol','liquor'
+];
+function determinerCircuitGouvernance(nomProduit){
+  const n = (nomProduit || '').toLowerCase();
+  return !MOTS_CIRCUIT_SPECIFIQUE.some(mot => n.includes(mot));
+}
+function distanceKm(lat1, lng1, lat2, lng2){
+  if(lat1==null || lng1==null || lat2==null || lng2==null) return null;
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLng = (lng2-lng1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+function formatDistance(km){
+  if(km==null) return null;
+  return km < 1 ? `${Math.round(km*1000)} m` : `${km.toFixed(1)} km`;
+}
+
+/* ================= RÈGLE D'ESCALADE ONE SEEK AI ================= */
+// locale (0-1h, sa zone) → nationale (1-5h, son vrai pays) → sans_reponse (5h+) ou elargie_monde (si le client l'accepte)
+function getSolicitationReach(sol){
+  if(sol.status === 'elargie_monde') return 'elargie_monde';
+  if(sol.status !== 'en_attente') return sol.status;
+  const elapsedH = (Date.now() - sol.createdAt) / 3600000;
+  if(elapsedH >= 5) return 'sans_reponse';
+  if(elapsedH >= 1) return 'nationale';
+  return 'locale';
+}
+
+// Un vendeur donné peut-il voir cette demande, selon sa vraie portée actuelle ?
+function vendeurPeutVoir(sol, vendeurProfile){
+  const reach = getSolicitationReach(sol);
+  if(reach === 'elargie_monde') return true;
+  if(reach === 'nationale') return !!sol.clientPays && sol.clientPays === vendeurProfile.pays;
+  if(reach === 'locale') return sol.zone.toLowerCase() === vendeurProfile.zone.toLowerCase();
+  return false;
+}
+
+// Fait passer réellement en base les demandes qui viennent de dépasser 5h sans réponse
+async function faireVieillirDemandesSansReponse(liste){
+  const aTraiter = liste.filter(s => s.status==='en_attente' && getSolicitationReach(s)==='sans_reponse');
+  for(const s of aTraiter){
+    await updateSolicitation(s.id, { status:'sans_reponse' });
+  }
+  return aTraiter.length > 0;
+}
 function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
 function money(n){ return Number(n).toLocaleString('fr-FR'); }
 
+/* ================= AFFICHAGE PRIX SELON LA MONNAIE DU PAYS DU VISITEUR (jamais le vrai montant payé, toujours en FCFA en arrière-plan) ================= */
+const DEVISE_PAR_PAYS = {
+  'Senegal':'XOF','Sénégal':'XOF','Mali':'XOF','Côte d\'Ivoire':"XOF",'Ivory Coast':'XOF','Guinea-Bissau':'XOF','Guinée-Bissau':'XOF','Benin':'XOF','Bénin':'XOF','Togo':'XOF','Burkina Faso':'XOF','Niger':'XOF',
+  'Gambia':'GMD','Gambie':'GMD',
+  'Mauritania':'MRU','Mauritanie':'MRU',
+  'Guinea':'GNF','Guinée':'GNF',
+  'Morocco':'MAD','Maroc':'MAD',
+  'France':'EUR','Spain':'EUR','Espagne':'EUR','Belgium':'EUR','Belgique':'EUR','Italy':'EUR','Italie':'EUR','Germany':'EUR','Allemagne':'EUR','Portugal':'EUR',
+  'United Kingdom':'GBP','Royaume-Uni':'GBP',
+  'United States':'USD','United States of America':'USD','États-Unis':'USD','USA':'USD','Canada':'CAD',
+  'Turkey':'TRY','Turquie':'TRY',
+  'Qatar':'QAR','United Arab Emirates':'AED','Émirats arabes unis':'AED',
+  'China':'CNY','Chine':'CNY',
+};
+const SYMBOLE_DEVISE = { XOF:'F', GMD:'D', MRU:'UM', GNF:'FG', MAD:'DH', EUR:'€', GBP:'£', USD:'$', CAD:'$', TRY:'₺', QAR:'ر.ق', AED:'د.إ', CNY:'¥' };
+let tauxChangeCache = null;
+async function chargerTauxChange(){
+  if(tauxChangeCache) return tauxChangeCache;
+  try{
+    const res = await fetch('https://api.exchangerate-api.com/v4/latest/XOF');
+    const data = await res.json();
+    tauxChangeCache = data.rates || null;
+  } catch(e){ tauxChangeCache = null; }
+  return tauxChangeCache;
+}
+function convertirVersXOF(montant, devise){
+  if(devise === 'XOF' || !devise) return Number(montant);
+  if(!tauxChangeCache || !tauxChangeCache[devise]) return Number(montant);
+  return Number(montant) / tauxChangeCache[devise];
+}
+function displayPrice(montant, deviseOrigine){
+  deviseOrigine = deviseOrigine || 'XOF';
+  const pays = app.profile && app.profile.pays;
+  const deviseCible = DEVISE_PAR_PAYS[pays] || 'XOF';
+  if(deviseCible === deviseOrigine) return `${Number(montant).toLocaleString('fr-FR')} ${SYMBOLE_DEVISE[deviseOrigine]||'F'}`;
+  if(!tauxChangeCache) return `${Number(montant).toLocaleString('fr-FR')} ${SYMBOLE_DEVISE[deviseOrigine]||'F'}`;
+  // Le taux chargé part toujours du XOF : on convertit d'abord vers le XOF, puis vers la monnaie du visiteur
+  const montantEnXOF = deviseOrigine === 'XOF' ? Number(montant) : Number(montant) / (tauxChangeCache[deviseOrigine] || 1);
+  const converti = deviseCible === 'XOF' ? montantEnXOF : montantEnXOF * (tauxChangeCache[deviseCible] || 1);
+  const arrondi = converti < 10 ? converti.toFixed(2) : Math.round(converti).toLocaleString('fr-FR');
+  const original = `${Number(montant).toLocaleString('fr-FR')} ${SYMBOLE_DEVISE[deviseOrigine]||deviseOrigine}`;
+  return `${arrondi} ${SYMBOLE_DEVISE[deviseCible]} <span style="opacity:.55;font-size:.85em;">(${original})</span>`;
+}
+
 let app = { role:null, profile:null, tab:'home' };
+
+/* ================= TRADUCTION (textes fixes) ================= */
+let currentLang = localStorage.getItem('aksinaLang') || 'fr';
+const TRANSLATIONS = {
+  fr: {
+    accueil:'Accueil', recherche:'Recherche', bazar:'Bazar', livraison:'Livraison',
+    dashboard:'Dashboard', commandes:'Commandes', produits:'Produits', b2b:'B2B',
+    mission:'Mission', revenus:'Revenus',
+    splashTag:"Centre de pilotage du Groupe Aksina. Réservé aux équipes internes autorisées.",
+    creerCompte:'Créer un compte →', dejaCompte:"J'ai déjà un compte",
+    email:'Email', motDePasse:'Mot de passe', seConnecter:'Se connecter',
+    bonjour:'Bonjour',
+  },
+  en: {
+    accueil:'Home', recherche:'Search', bazar:'Marketplace', livraison:'Delivery',
+    dashboard:'Dashboard', commandes:'Orders', produits:'Products', b2b:'B2B',
+    mission:'Missions', revenus:'Earnings',
+    splashTag:"The vendor you never see — always near you, ready to serve you instantly.",
+    creerCompte:'Create an account →', dejaCompte:'I already have an account',
+    email:'Email', motDePasse:'Password', seConnecter:'Log in',
+    bonjour:'Hello',
+  }
+};
+function t(key){ return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.fr[key] || key; }
+function setLang(lang){ currentLang = lang; localStorage.setItem('aksinaLang', lang); renderApp(); }
 
 /* ================= TEMPS RÉEL ================= */
 function setupRealtime(){
@@ -373,6 +508,31 @@ async function afterAuthProceed(){
   app.role = activeRole; app.profile = profile;
   app.tab = activeRole === 'client' ? 'home' : (activeRole === 'vendeur' ? 'dashboard' : 'rhome');
   renderApp();
+  chargerTauxChange().then(() => { if(app.role) renderApp(); });
+  demarrerServicesArrierePlan();
+}
+
+let messagesChannelOuvert = false;
+async function demarrerServicesArrierePlan(){
+  // 1. Numéro de téléphone automatique pour les comptes créés avec un numéro
+  try{
+    if(currentUserEmail && currentUserEmail.endsWith('@aksina-app.vercel.app')){
+      const digits = currentUserEmail.split('@')[0].replace(/\D/g,'');
+      if(digits.length >= 8) await sbClient.from('app_profiles').update({ contact_phone:'+'+digits }).eq('user_id', currentUserId).is('contact_phone', null);
+    }
+  }catch(e){ console.error(e); }
+  // 2. Alerte instantanée quand quelqu'un vous écrit
+  if(messagesChannelOuvert) return;
+  messagesChannelOuvert = true;
+  sbClient.channel('messages-'+currentUserId)
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'app_messages', filter:'to_user_id=eq.'+currentUserId }, (payload) => {
+      const mm = payload.new;
+      const toast = document.createElement('div');
+      toast.style.cssText = 'position:fixed;top:14px;left:14px;right:14px;max-width:402px;margin:0 auto;background:#1E3A5F;color:#fff;padding:12px 14px;border-radius:12px;font-size:12px;font-weight:600;z-index:400;box-shadow:0 8px 24px rgba(0,0,0,.3);';
+      toast.innerHTML = '💬 <b>'+esc(mm.from_nom)+'</b> : '+esc(mm.message);
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 7000);
+    }).subscribe();
 }
 
 /* ================= AUTHENTIFICATION RÉELLE ================= */
@@ -409,7 +569,8 @@ function renderAuthFormShell(title, submitLabel, isSignup){
           <button type="button" class="auth-mode-btn on" data-mode="phone" style="flex:1;border:1.5px solid var(--orange);background:var(--orange);color:#fff;border-radius:11px;padding:9px 4px;font-size:12.5px;font-weight:700;cursor:pointer;">📱 Téléphone</button>
           <button type="button" class="auth-mode-btn" data-mode="email" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--ink);border-radius:11px;padding:9px 4px;font-size:12.5px;font-weight:700;cursor:pointer;">✉️ Email</button>
         </div>
-        <div class="field"><label id="authIdLabel">Numéro de téléphone</label><input id="authIdentifier" type="tel" placeholder="77 123 45 67" autocomplete="tel"></div>
+        <div class="field"><label id="authIdLabel">Numéro avec indicatif pays</label><input id="authIdentifier" type="tel" placeholder="+221 77 123 45 67" autocomplete="tel"></div>
+        <div style="font-size:10px;color:var(--muted);margin:-8px 0 12px;">Important : commencez toujours par l'indicatif de votre pays (+221, +33, +1, +971...)</div>
         <div class="field"><label>Mot de passe</label><input id="authPassword" type="password" placeholder="6 caractères minimum" autocomplete="${isSignup?'new-password':'current-password'}"></div>
         <div id="authStatus" style="font-size:11px;color:var(--red);margin-bottom:10px;min-height:14px;"></div>
         <button class="btn-primary" id="authSubmit">${submitLabel}</button>
@@ -426,7 +587,7 @@ function renderAuthFormShell(title, submitLabel, isSignup){
       btn.style.background='var(--orange)'; btn.style.color='#fff'; btn.style.borderColor='var(--orange)';
       const input = document.getElementById('authIdentifier');
       const label = document.getElementById('authIdLabel');
-      if(mode==='phone'){ input.type='tel'; input.placeholder='77 123 45 67'; label.textContent='Numéro de téléphone'; }
+      if(mode==='phone'){ input.type='tel'; input.placeholder='+221 77 123 45 67'; label.textContent='Numéro avec indicatif pays'; }
       else { input.type='email'; input.placeholder='vous@exemple.com'; label.textContent='Email'; }
     });
   });
@@ -573,7 +734,7 @@ function renderRolePick(preselect){
     const nom = document.getElementById('obNom').value.trim();
     const zone = document.getElementById('obZone').value.trim();
     if(!nom || !zone) return;
-    await saveMyProfile(preselect, nom, zone);
+    await saveMyProfile(preselect, nom, zone, detectedCountry, detectedLat, detectedLng);
 
     // Un Vendeur ou un Livreur possède automatiquement un profil Client,
     // dans le même compte, dès son inscription.
@@ -590,6 +751,10 @@ function renderRolePick(preselect){
   runAutoGeo(false);
 }
 
+let detectedCountry = null;
+let detectedLat = null;
+let detectedLng = null;
+
 function runAutoGeo(manual){
   const status = document.getElementById('geoStatus');
   const zoneInput = document.getElementById('obZone');
@@ -598,12 +763,15 @@ function runAutoGeo(manual){
   navigator.geolocation.getCurrentPosition(async (pos) => {
     try{
       const {latitude, longitude} = pos.coords;
+      detectedLat = latitude;
+      detectedLng = longitude;
       const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=14&addressdetails=1`);
       const data = await res.json();
       const a = data.address || {};
       const zoneName = a.suburb || a.neighbourhood || a.town || a.city || a.county || data.display_name;
       zoneInput.value = zoneName;
-      status.textContent = '✅ Position détectée automatiquement — modifiable si besoin.';
+      detectedCountry = a.country || null;
+      status.textContent = detectedCountry ? `✅ Position détectée — ${detectedCountry}. Modifiable si besoin.` : '✅ Position détectée automatiquement — modifiable si besoin.';
     } catch(e){ status.textContent = "Détection automatique impossible. Vous pouvez entrer votre zone manuellement."; }
   }, () => {
     status.textContent = manual ? 'Accès à la position refusé.' : "Détection automatique refusée. Entrez votre zone manuellement, ou autorisez la position et réessayez.";
@@ -830,6 +998,20 @@ async function renderNotificationsScreen(){
       text: l.status==='livree' ? `${l.produit} — Livré` : (l.status==='en_cours' ? `${l.produit} — en route avec ${l.vendeurNom}` : `${l.produit} — en attente d'un livreur`),
       date: l.createdAt
     }));
+    const mesDemandes = (await fetchSolicitationsAll()).filter(s => s.clientUserId===currentUserId && s.status!=='repondu');
+    await faireVieillirDemandesSansReponse(mesDemandes);
+    mesDemandes.forEach(s => {
+      const reach = getSolicitationReach(s);
+      const map = {
+        locale: { icon:'🔎', text:`${s.produit} — recherche en cours dans ${s.zone}` },
+        nationale: { icon:'🌍', text:`${s.produit} — recherche élargie à ${s.clientPays||'tout le pays'}` },
+        sans_reponse: { icon:'😔', text:`${s.produit} — aucun vendeur n'a répondu dans votre pays` },
+        elargie_monde: { icon:'🌐', text:`${s.produit} — recherche élargie au monde entier` },
+      };
+      const info = map[reach] || map.locale;
+      items.push({ icon:info.icon, text:info.text, date:s.createdAt, solicitationId: reach==='sans_reponse' ? s.id : null });
+    });
+    items.sort((a,b)=>b.date-a.date);
   } else if(app.role === 'vendeur'){
     const orders = (await fetchOrdersAll()).filter(o => o.vendeurUserId===currentUserId).sort((a,b)=>b.createdAt-a.createdAt);
     items = orders.map(o => ({ icon:'📦', text:`Nouvelle commande — ${o.produit} (${o.clientNom})`, date:o.createdAt }));
@@ -838,13 +1020,30 @@ async function renderNotificationsScreen(){
     items = livs.map(l => ({ icon:'🛵', text:`Mission disponible — ${l.produit} vers ${l.clientZone}`, date:l.createdAt }));
   }
 
+  try{
+    const { data: msgs } = await sbClient.from('app_messages').select('*').eq('to_user_id', currentUserId).order('created_at', { ascending:false }).limit(25);
+    (msgs||[]).forEach(mm => items.push({ icon:'💬', text:`${mm.from_nom} : ${mm.message}`, date:new Date(mm.created_at).getTime() }));
+    items.sort((a,b)=>b.date-a.date);
+  }catch(e){ console.error(e); }
+
   const list = document.getElementById('notifList');
   if(!items.length){ list.innerHTML = `<div class="empty fadeUp"><span class="eic">🔔</span>Aucune notification pour l'instant.</div>`; return; }
   list.innerHTML = items.slice(0,30).map(n => `
-    <div class="req-card fadeUp" style="display:flex;align-items:center;gap:12px;">
-      <span style="font-size:20px;flex-shrink:0;">${n.icon}</span>
-      <div style="flex:1;"><div style="font-size:12.5px;font-weight:600;">${esc(n.text)}</div><div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${new Date(n.date).toLocaleString('fr-FR')}</div></div>
+    <div class="req-card fadeUp" style="display:flex;flex-direction:column;gap:6px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <span style="font-size:20px;flex-shrink:0;">${n.icon}</span>
+        <div style="flex:1;"><div style="font-size:12.5px;font-weight:600;">${esc(n.text)}</div><div style="font-size:10.5px;color:var(--muted);margin-top:2px;">${new Date(n.date).toLocaleString('fr-FR')}</div></div>
+      </div>
+      ${n.solicitationId ? `<button class="expand-monde-btn" data-id="${n.solicitationId}" style="align-self:flex-start;margin-left:32px;background:linear-gradient(135deg,var(--orange),var(--orange2));border:none;color:#fff;padding:7px 14px;border-radius:9px;font-size:11px;font-weight:700;cursor:pointer;">🌐 Élargir ma recherche au monde entier</button>` : ''}
     </div>`).join('');
+
+  list.querySelectorAll('.expand-monde-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true; btn.textContent = '...';
+      await updateSolicitation(btn.getAttribute('data-id'), { status:'elargie_monde' });
+      renderNotificationsScreen();
+    });
+  });
 }
 
 function renderAddContactSheet(kind){
@@ -968,22 +1167,22 @@ function renderNav(){
   n.style.display = 'flex';
   if(app.role === 'client'){
     n.innerHTML = `
-      <div class="bi ${app.tab==='home'?'on':''}" data-tab="home"><span class="bic">🏠</span>Accueil</div>
-      <div class="bi ${app.tab==='search'?'on':''}" data-tab="search"><span class="bic">🔍</span>Recherche</div>
-      <div class="bi ${app.tab==='bazar'?'on':''}" data-tab="bazar"><span class="bic">🛍️</span>Bazar</div>
-      <div class="bi ${app.tab==='delivery'?'on':''}" data-tab="delivery"><span class="bic">🛵</span>Livraison</div>`;
+      <div class="bi ${app.tab==='home'?'on':''}" data-tab="home"><span class="bic">🏠</span>${t('accueil')}</div>
+      <div class="bi ${app.tab==='search'?'on':''}" data-tab="search"><span class="bic">🔍</span>${t('recherche')}</div>
+      <div class="bi ${app.tab==='bazar'?'on':''}" data-tab="bazar"><span class="bic">🛍️</span>${t('bazar')}</div>
+      <div class="bi ${app.tab==='delivery'?'on':''}" data-tab="delivery"><span class="bic">🛵</span>${t('livraison')}</div>`;
   } else if(app.role === 'vendeur'){
     n.innerHTML = `
-      <div class="bi ${app.tab==='dashboard'?'on':''}" data-tab="dashboard"><span class="bic">📊</span>Dashboard</div>
-      <div class="bi ${app.tab==='commandes'?'on':''}" data-tab="commandes"><span class="bic">📦</span>Commandes</div>
-      <div class="bi ${app.tab==='produits'?'on':''}" data-tab="produits"><span class="bic">➕</span>Produits</div>
-      <div class="bi ${app.tab==='b2b'?'on':''}" data-tab="b2b"><span class="bic">🏢</span>B2B</div>
+      <div class="bi ${app.tab==='dashboard'?'on':''}" data-tab="dashboard"><span class="bic">📊</span>${t('dashboard')}</div>
+      <div class="bi ${app.tab==='commandes'?'on':''}" data-tab="commandes"><span class="bic">📦</span>${t('commandes')}</div>
+      <div class="bi ${app.tab==='produits'?'on':''}" data-tab="produits"><span class="bic">➕</span>${t('produits')}</div>
+      <div class="bi ${app.tab==='b2b'?'on':''}" data-tab="b2b"><span class="bic">🏢</span>${t('b2b')}</div>
       <div class="bi" id="navCourses"><span class="bic">🛒</span>Courses</div>`;
   } else {
     n.innerHTML = `
-      <div class="bi ${app.tab==='rhome'?'on':''}" data-tab="rhome"><span class="bic">🏠</span>Accueil</div>
-      <div class="bi ${app.tab==='mission'?'on':''}" data-tab="mission"><span class="bic">📦</span>Mission</div>
-      <div class="bi ${app.tab==='revenus'?'on':''}" data-tab="revenus"><span class="bic">💰</span>Revenus</div>
+      <div class="bi ${app.tab==='rhome'?'on':''}" data-tab="rhome"><span class="bic">🏠</span>${t('accueil')}</div>
+      <div class="bi ${app.tab==='mission'?'on':''}" data-tab="mission"><span class="bic">📦</span>${t('mission')}</div>
+      <div class="bi ${app.tab==='revenus'?'on':''}" data-tab="revenus"><span class="bic">💰</span>${t('revenus')}</div>
       <div class="bi" id="navCoursesLivreur"><span class="bic">🛒</span>Courses</div>`;
   }
   n.querySelectorAll('.bi[data-tab]').forEach(el => el.addEventListener('click', () => { app.tab = el.getAttribute('data-tab'); renderApp(); }));
@@ -1018,7 +1217,12 @@ async function renderDemandesFeedTab(){
   m.style.padding = '54px 0 30px';
   m.innerHTML = `<div class="empty" style="padding:60px 20px;">Chargement…</div>`;
   const sol = await fetchSolicitationsAll();
-  const pending = sol.filter(s => s.status==='en_attente').sort((a,b)=>b.createdAt-a.createdAt);
+  const actives = sol.filter(s => s.status==='en_attente' || s.status==='elargie_monde');
+  await faireVieillirDemandesSansReponse(actives);
+
+  const pending = actives
+    .filter(s => vendeurPeutVoir(s, app.profile))
+    .sort((a,b)=>b.createdAt-a.createdAt);
 
   const counts = {};
   pending.forEach(s => { counts[s.produit] = (counts[s.produit]||0) + 1; });
@@ -1038,13 +1242,20 @@ async function renderDemandesFeedTab(){
   let html = backBtn + `<div style="background:linear-gradient(180deg,#1E3A5F,#0F1720);color:#fff;">`;
   pending.forEach((s,i) => {
     const count = counts[s.produit];
+    const reach = getSolicitationReach(s);
+    const reachBadge = reach === 'elargie_monde'
+      ? `<span style="font-size:9.5px;font-weight:800;background:rgba(251,191,36,.18);color:#FBBF24;padding:2px 7px;border-radius:7px;">🌐 Élargie au monde</span>`
+      : reach === 'nationale'
+      ? `<span style="font-size:9.5px;font-weight:800;background:rgba(34,211,238,.18);color:#22D3EE;padding:2px 7px;border-radius:7px;">🌍 Élargie au pays (${esc(s.clientPays||'')})</span>`
+      : `<span style="font-size:9.5px;font-weight:800;background:rgba(16,185,129,.18);color:#10B981;padding:2px 7px;border-radius:7px;">🏠 Votre zone</span>`;
     html += `
       <div class="demande-card" data-id="${s.id}" style="padding:18px 20px;${i>0?'border-top:1px solid rgba(255,255,255,.1);':''}">
         <div style="display:flex;align-items:center;gap:14px;">
-          <span style="font-size:26px;flex-shrink:0;">🔎</span>
+          ${s.photoUrl ? `<img src="${s.photoUrl}" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex-shrink:0;">` : `<span style="font-size:26px;flex-shrink:0;">🔎</span>`}
           <div style="flex:1;min-width:0;">
             <div style="font-family:'Playfair Display',serif;font-weight:800;font-size:15px;">${esc(s.produit)}</div>
             <div style="font-size:11px;color:rgba(255,255,255,.65);margin-top:2px;">${esc(s.clientNom)} · ${esc(s.zone)} · demandé ${count}× · ${new Date(s.createdAt).toLocaleDateString('fr-FR')}</div>
+            <div style="margin-top:5px;">${reachBadge}</div>
           </div>
         </div>
         <div style="display:flex;gap:6px;margin-top:10px;">
@@ -1091,7 +1302,7 @@ async function renderBazarTab(){
   m.style.padding = '10px 16px 30px';
   m.innerHTML = `<div class="empty">Chargement…</div>`;
   const all = await fetchBazarAll();
-  const zoneItems = all.filter(b => b.zone.toLowerCase()===app.profile.zone.toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt);
+  const zoneItems = all.filter(b => b.zone.toLowerCase()===app.profile.zone.toLowerCase() && (b.moderationStatus!=='rejete' || b.auteurUserId===currentUserId)).sort((a,b)=>b.createdAt-a.createdAt);
   const typeLabels = { vendre:{l:'Vendre',c:'var(--blue)',i:'💰'}, echanger:{l:'Échanger',c:'var(--green)',i:'🔄'}, donner:{l:'Donner',c:'var(--purple)',i:'🎁'} };
   pendingBazarPhoto = null;
 
@@ -1102,10 +1313,9 @@ async function renderBazarTab(){
       <button class="bazar-type-btn" data-type="echanger" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--ink);border-radius:10px;padding:9px 4px;font-size:11.5px;font-weight:700;cursor:pointer;">🔄 Échanger</button>
       <button class="bazar-type-btn" data-type="donner" style="flex:1;border:1.5px solid var(--border);background:#fff;color:var(--ink);border-radius:10px;padding:9px 4px;font-size:11.5px;font-weight:700;cursor:pointer;">🎁 Donner</button>
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:14px;">
-      <input id="bazarSearch" placeholder="Rechercher dans le Bazar..." style="flex:1;padding:11px 13px;border:1.5px solid var(--border);border-radius:12px;font-size:13px;font-family:inherit;background:#fff;">
-      <button id="bazarOpenAdd" style="width:44px;flex-shrink:0;background:linear-gradient(135deg,var(--orange),var(--orange2));border:none;color:#fff;border-radius:12px;font-size:20px;font-weight:800;cursor:pointer;">+</button>
-    </div>
+    ${renderSmartSearchBar('bazarSearch', 'Rechercher dans le Bazar...', false)}
+    <button id="bazarOpenAdd" type="button" style="width:100%;margin:10px 0 14px;background:linear-gradient(135deg,var(--orange),var(--orange2));border:none;color:#fff;border-radius:12px;padding:11px;font-size:13px;font-weight:800;cursor:pointer;">➕ Publier une annonce</button>
+    <div id="bazarNotFound" style="display:none;"></div>
     <div id="bazarListWrap">`;
 
   if(!zoneItems.length){
@@ -1118,7 +1328,7 @@ async function renderBazarTab(){
         <div class="catalog-item bazar-item fadeUp" data-id="${b.id}" data-search="${esc(b.titre.toLowerCase())}" style="animation-delay:${i*.04}s;cursor:${isMine?'pointer':'default'};">
           <div style="display:flex;gap:10px;align-items:center;flex:1;">
             ${b.photoUrl ? `<img src="${b.photoUrl}" style="width:44px;height:44px;border-radius:9px;object-fit:cover;flex-shrink:0;">` : `<div style="width:44px;height:44px;border-radius:9px;background:var(--page);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">${t.i}</div>`}
-            <div><div class="cn">${esc(b.titre)} ${isMine?'✏️':''}</div><div class="cz">${esc(b.auteur)} · ${esc(b.zone)}</div></div>
+            <div><div class="cn">${esc(b.titre)} ${isMine?'✏️':''}${b.moderationStatus==='en_attente'&&isMine?' ⏳':''}</div><div class="cz">${esc(b.auteur)} · ${esc(b.zone)}${b.moderationStatus==='en_attente'&&isMine?' · en attente de vérification':''}</div></div>
           </div>
           <div class="cp" style="color:${t.c};">${b.type==='donner' ? 'Gratuit' : (b.prix>0 ? money(b.prix)+' F' : 'Prix à définir')}</div>
         </div>`;
@@ -1137,12 +1347,23 @@ async function renderBazarTab(){
     });
   });
 
-  document.getElementById('bazarSearch').addEventListener('input', (e) => {
-    const q = e.target.value.trim().toLowerCase();
+  function runBazarSearch(){
+    const q = document.getElementById('bazarSearch').value.trim().toLowerCase();
+    let visibles = 0;
     m.querySelectorAll('.bazar-item').forEach(item => {
-      item.style.display = item.getAttribute('data-search').includes(q) ? '' : 'none';
+      const ok = !q || item.getAttribute('data-search').includes(q);
+      item.style.display = ok ? '' : 'none';
+      if(ok) visibles++;
     });
-  });
+    const box = document.getElementById('bazarNotFound');
+    if(q && visibles === 0){
+      box.style.display = 'block';
+      box.innerHTML = `<div class="seek-box fadeUp"><div class="si">🛍️</div><h4>Rien trouvé pour « ${esc(q)} »</h4><p>Vous pouvez publier votre propre annonce${pendingSearchAttachment ? ' avec la photo jointe' : ''}, déjà pré-remplie.</p><button class="btn-primary" id="bazarPublishFromSearch" type="button">Publier cette annonce</button></div>`;
+      document.getElementById('bazarPublishFromSearch').addEventListener('click', () => renderBazarAddSheet(selectedType, q, pendingSearchAttachment && pendingSearchAttachment.kind==='photo' ? pendingSearchAttachment.file : null));
+    } else { box.style.display = 'none'; }
+  }
+  wireSmartSearchBar('bazarSearch', runBazarSearch);
+  document.getElementById('bazarSearch').addEventListener('input', runBazarSearch);
 
   document.getElementById('bazarBack').addEventListener('click', () => {
     app.tab = app.role==='client' ? 'home' : (app.role==='vendeur' ? 'dashboard' : 'rhome');
@@ -1150,17 +1371,22 @@ async function renderBazarTab(){
   });
 
   m.querySelectorAll('.bazar-item[data-id]').forEach(card => {
-    card.addEventListener('click', () => {
+    card.addEventListener('click', async () => {
       const b = zoneItems.find(x => x.id === card.getAttribute('data-id'));
-      if(b && b.auteurUserId === currentUserId) renderBazarEditScreen(b);
+      if(!b) return;
+      if(b.auteurUserId === currentUserId){ renderBazarEditScreen(b); return; }
+      if(confirm(`Signaler l'annonce « ${b.titre} » comme inappropriée ?`)){
+        await sbClient.from('app_bazar').update({ moderation_status:'signale' }).eq('id', b.id);
+        alert('Merci, votre signalement a été transmis.');
+      }
     });
   });
 
   document.getElementById('bazarOpenAdd').addEventListener('click', () => renderBazarAddSheet(selectedType));
 }
 
-function renderBazarAddSheet(selectedType){
-  pendingBazarPhoto = null;
+function renderBazarAddSheet(selectedType, titrePreRempli, photoPreRemplie){
+  pendingBazarPhoto = photoPreRemplie || null;
   const overlay = document.createElement('div');
   overlay.id = 'bazarAddOverlay';
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:220;display:flex;align-items:flex-end;justify-content:center;';
@@ -1169,12 +1395,12 @@ function renderBazarAddSheet(selectedType){
       <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 16px;"></div>
       <div class="sec-lbl">Publier une annonce</div>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;">
-        <label for="sheetPhoto" id="sheetPhotoBox" style="width:56px;height:56px;border-radius:12px;border:1.5px dashed var(--border);background:var(--page);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;flex-shrink:0;overflow:hidden;">📷</label>
+        <label for="sheetPhoto" id="sheetPhotoBox" style="width:56px;height:56px;border-radius:12px;border:1.5px dashed var(--border);background:var(--page);display:flex;align-items:center;justify-content:center;font-size:22px;cursor:pointer;flex-shrink:0;overflow:hidden;">${photoPreRemplie ? `<img src="${URL.createObjectURL(photoPreRemplie)}" style="width:100%;height:100%;object-fit:cover;">` : '📷'}</label>
         <input type="file" id="sheetPhoto" accept="image/*" style="display:none;">
         <div style="font-size:10.5px;color:var(--muted);">Photo (appareil photo ou galerie)</div>
       </div>
       <div class="add-form" style="flex-wrap:wrap;margin-bottom:6px;">
-        <input id="sheetTitre" placeholder="Ex. iPhone 12, canapé...">
+        <input id="sheetTitre" placeholder="Ex. iPhone 12, canapé..." value="${esc(titrePreRempli||'')}">
         <input id="sheetPrix" type="number" placeholder="Prix" style="max-width:80px;${selectedType==='donner'?'display:none;':''}">
       </div>
       <div id="sheetErr" style="font-size:11px;color:var(--red);margin:2px 2px 12px;"></div>
@@ -1249,7 +1475,7 @@ async function renderHomeTab(){
   const m = document.getElementById('main');
   m.innerHTML = `<div class="empty">Chargement…</div>`;
   const catalogue = await fetchCatalogueAll();
-  const disponibles = catalogue.filter(c => c.stock > 0);
+  const disponibles = catalogue.filter(c => c.stock > 0 && (c.moderationStatus!=='rejete' || c.vendeurUserId===currentUserId));
   const local = disponibles.filter(c => c.zone.toLowerCase()===app.profile.zone.toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt);
   const autres = disponibles.filter(c => c.zone.toLowerCase()!==app.profile.zone.toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt);
   const affiches = [...local, ...autres].slice(0,12);
@@ -1272,7 +1498,7 @@ async function renderHomeTab(){
           ${c.photoUrl ? `<img src="${c.photoUrl}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;">` : `<div style="width:100%;aspect-ratio:1;background:linear-gradient(135deg,var(--page),#eef1f4);display:flex;align-items:center;justify-content:center;font-size:30px;">📦</div>`}
           <div style="padding:9px 10px;">
             <div style="font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.produit)}</div>
-            <div style="font-size:13px;font-weight:900;color:var(--orange);margin-top:3px;">${money(c.prix)} F</div>
+            <div style="font-size:13px;font-weight:900;color:var(--orange);margin-top:3px;">${displayPrice(c.prix, c.prixDevise)}</div>
             <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">📍 ${esc(c.zone)}${sameZone?' · votre zone':''}</div>
           </div>
         </div>`;
@@ -1291,47 +1517,134 @@ async function renderHomeTab(){
 function renderProductDetail(c){
   const sameZone = c.zone.toLowerCase()===app.profile.zone.toLowerCase();
   const livraison = sameZone ? 300 : 900;
-  const total = Number(c.prix) + livraison;
+  const prixEnXOF = convertirVersXOF(c.prix, c.prixDevise);
+  const totalXOF = prixEnXOF + livraison;
   const overlay = document.createElement('div');
   overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:250;display:flex;align-items:flex-end;justify-content:center;';
   overlay.innerHTML = `
     <div style="background:#fff;border-radius:20px 20px 0 0;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;">
       <div style="width:36px;height:4px;background:var(--border);border-radius:2px;margin:12px auto 0;"></div>
-      <div style="overflow-x:auto;white-space:nowrap;padding:14px 0 0;" id="photoScroll">
-        ${c.photoUrl ? `<img src="${c.photoUrl}" style="width:calc(100% - 32px);margin:0 16px;aspect-ratio:1;object-fit:cover;border-radius:14px;display:inline-block;">` : `<div style="width:calc(100% - 32px);margin:0 16px;aspect-ratio:1;background:linear-gradient(135deg,var(--page),#eef1f4);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:40px;">📦</div>`}
+      <div style="overflow-x:auto;white-space:nowrap;padding:14px 0 0;scroll-snap-type:x mandatory;" id="photoScroll">
+        ${(c.photos && c.photos.length) ? c.photos.map(p => `<img src="${p}" style="width:calc(100% - 32px);margin:0 16px;aspect-ratio:1;object-fit:cover;border-radius:14px;display:inline-block;scroll-snap-align:center;">`).join('') : `<div style="width:calc(100% - 32px);margin:0 16px;aspect-ratio:1;background:linear-gradient(135deg,var(--page),#eef1f4);border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:40px;">📦</div>`}
       </div>
+      ${(c.photos && c.photos.length>1) ? `<div style="text-align:center;font-size:10.5px;color:var(--muted);margin-top:6px;">↔ Glissez pour voir les ${c.photos.length} photos</div>` : ''}
       <div style="padding:16px 20px 24px;">
         <div style="font-family:'Playfair Display',serif;font-weight:800;font-size:18px;">${esc(c.produit)}</div>
         <div style="font-size:12px;color:var(--muted);margin-top:3px;">${esc(c.vendeurNom)} · 📍 ${esc(c.zone)}${sameZone?' · votre zone':''}</div>
         <div class="req-card" style="margin-top:16px;">
-          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;"><span style="color:var(--muted);">Produit</span><span style="font-weight:700;">${money(c.prix)} F</span></div>
-          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;"><span style="color:var(--muted);">Livraison</span><span style="font-weight:700;">${money(livraison)} F</span></div>
-          <div style="display:flex;justify-content:space-between;font-size:15px;border-top:1px solid var(--border);padding-top:8px;margin-top:6px;"><span style="font-weight:800;">Total</span><span style="font-weight:900;color:var(--orange);">${money(total)} F</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;"><span style="color:var(--muted);">Produit</span><span style="font-weight:700;">${displayPrice(c.prix, c.prixDevise)}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px;"><span style="color:var(--muted);">Livraison</span><span style="font-weight:700;">${displayPrice(livraison, 'XOF')}</span></div>
+          <div style="display:flex;justify-content:space-between;font-size:15px;border-top:1px solid var(--border);padding-top:8px;margin-top:6px;"><span style="font-weight:800;">Total</span><span style="font-weight:900;color:var(--orange);">${displayPrice(totalXOF, 'XOF')}</span></div>
         </div>
         <button class="btn-primary" id="purchaseAddCart" style="margin-top:16px;">🛒 Ajouter au panier</button>
+        <button id="reportProductBtn" style="width:100%;background:none;border:none;color:var(--muted);font-size:10.5px;margin-top:10px;cursor:pointer;text-decoration:underline;">⚠️ Signaler ce produit</button>
       </div>
     </div>`;
   overlay.addEventListener('click', e => { if(e.target===overlay) overlay.remove(); });
   document.body.appendChild(overlay);
   document.getElementById('purchaseAddCart').addEventListener('click', () => {
-    cartItems.push({ id:uid(), catalogueId:c.id, produit:c.produit, prix:Number(c.prix), livraison, vendeurNom:c.vendeurNom, vendeurUserId:c.vendeurUserId, zone:c.zone });
+    cartItems.push({ id:uid(), catalogueId:c.id, produit:c.produit, prix:prixEnXOF, livraison, vendeurNom:c.vendeurNom, vendeurUserId:c.vendeurUserId, zone:c.zone });
     overlay.remove();
     app.tab = 'cart';
     renderApp();
   });
+  document.getElementById('reportProductBtn').addEventListener('click', async () => {
+    if(c.vendeurUserId === currentUserId) return;
+    await sbClient.from('app_catalogue').update({ moderation_status:'signale' }).eq('id', c.id);
+    const btn = document.getElementById('reportProductBtn');
+    btn.textContent = '✅ Signalement envoyé, merci';
+    btn.disabled = true;
+  });
+}
+
+/* ================= CLIENT — RECHERCHE ================= */
+/* ================= BARRE DE RECHERCHE UNIVERSELLE (micro réel + pièces jointes réelles) ================= */
+let pendingSearchAttachment = null; // { file, kind: 'photo'|'fichier' }
+
+function renderSmartSearchBar(inputId, placeholder, allowFiles){
+  return `
+    <div style="display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:5px 6px;">
+      <button id="${inputId}Plus" type="button" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--page);border:none;font-size:20px;font-weight:700;cursor:pointer;">+</button>
+      <input id="${inputId}" placeholder="${placeholder}" style="flex:1;min-width:0;border:none;outline:none;font-size:13.5px;font-family:inherit;background:transparent;">
+      <button id="${inputId}Mic" type="button" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--page);border:none;font-size:16px;cursor:pointer;">🎤</button>
+    </div>
+    <div id="${inputId}AttachPreview" style="display:none;align-items:center;gap:8px;margin:8px 4px 0;font-size:11px;color:var(--muted);"></div>
+    <input type="file" id="${inputId}FileCam" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="${inputId}FileGal" accept="image/*" style="display:none;">
+    ${allowFiles ? `<input type="file" id="${inputId}FileDoc" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none;">` : ''}
+    <div id="${inputId}Menu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:260;align-items:flex-end;justify-content:center;">
+      <div style="background:#fff;border-radius:18px 18px 0 0;padding:6px 0 0;width:100%;max-width:430px;">
+        <button class="attach-opt" data-target="${inputId}FileCam" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;">📷  Caméra</button>
+        <button class="attach-opt" data-target="${inputId}FileGal" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">🖼️  Photos</button>
+        ${allowFiles ? `<button class="attach-opt" data-target="${inputId}FileDoc" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">📄  Fichiers</button>` : ''}
+        <button id="${inputId}MenuClose" type="button" style="width:100%;text-align:center;padding:15px 22px;border:none;background:none;font-size:13px;color:var(--red);font-weight:700;border-top:8px solid var(--page);">Annuler</button>
+      </div>
+    </div>`;
+}
+
+function brancherMicro(inputId, micId, onTexte, lang){
+  const micBtn = document.getElementById(micId);
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SpeechRec){ micBtn.addEventListener('click', () => alert("La reconnaissance vocale n'est pas disponible sur ce navigateur.")); return; }
+  const recognition = new SpeechRec();
+  recognition.lang = lang || (currentLang==='en' ? 'en-US' : 'fr-FR');
+  recognition.interimResults = false;
+  let listening = false;
+  const reset = () => { listening = false; micBtn.style.background = ''; micBtn.style.color = ''; micBtn.style.background = 'var(--page)'; };
+  micBtn.addEventListener('click', () => {
+    if(listening){ try{ recognition.stop(); }catch(e){} return; }
+    listening = true; micBtn.style.background = 'var(--red)';
+    try{ recognition.start(); }catch(e){ reset(); }
+  });
+  recognition.onresult = (e) => {
+    const texte = e.results[0][0].transcript;
+    const input = document.getElementById(inputId);
+    input.value = texte;
+    input.dispatchEvent(new Event('input'));
+    if(onTexte) onTexte(texte);
+  };
+  recognition.onend = reset;
+  recognition.onerror = reset;
+}
+
+function wireSmartSearchBar(inputId, onSubmit){
+  pendingSearchAttachment = null;
+  const menu = document.getElementById(inputId+'Menu');
+  document.getElementById(inputId+'Plus').addEventListener('click', () => { menu.style.display = 'flex'; });
+  document.getElementById(inputId+'MenuClose').addEventListener('click', () => { menu.style.display = 'none'; });
+  menu.addEventListener('click', e => { if(e.target === menu) menu.style.display = 'none'; });
+  menu.querySelectorAll('.attach-opt').forEach(btn => btn.addEventListener('click', () => {
+    menu.style.display = 'none';
+    document.getElementById(btn.getAttribute('data-target')).click();
+  }));
+  [inputId+'FileCam', inputId+'FileGal', inputId+'FileDoc'].forEach(fid => {
+    const el = document.getElementById(fid);
+    if(!el) return;
+    el.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if(!file) return;
+      const estImage = (file.type||'').startsWith('image/');
+      pendingSearchAttachment = { file, kind: estImage ? 'photo' : 'fichier' };
+      const prev = document.getElementById(inputId+'AttachPreview');
+      prev.style.display = 'flex';
+      prev.innerHTML = `${estImage ? `<img src="${URL.createObjectURL(file)}" style="width:34px;height:34px;border-radius:7px;object-fit:cover;">` : '📎'} <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(file.name || 'photo')}</span> <button id="${inputId}AttachRemove" type="button" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;font-weight:700;">retirer</button>`;
+      document.getElementById(inputId+'AttachRemove').addEventListener('click', () => { pendingSearchAttachment = null; prev.style.display = 'none'; el.value=''; });
+    });
+  });
+  brancherMicro(inputId, inputId+'Mic', () => { if(onSubmit) onSubmit(); });
+  document.getElementById(inputId).addEventListener('keydown', e => { if(e.key==='Enter' && onSubmit) onSubmit(); });
 }
 
 /* ================= CLIENT — RECHERCHE ================= */
 async function renderSearchTab(query){
   const m = document.getElementById('main');
   m.innerHTML = `
-    <div class="sbar"><input id="searchInput" placeholder="Que cherchez-vous ?" value="${esc(query||'')}"><button id="searchBtn">Chercher</button></div>
+    ${renderSmartSearchBar('searchInput', 'Que cherchez-vous ?', false)}
     <div class="search-hint">📍 Résultats triés par proximité et coût total réel (produit + livraison)</div>
     <div id="searchResults"></div>`;
-  document.getElementById('searchBtn').addEventListener('click', () => runSearch());
-  document.getElementById('searchInput').addEventListener('keydown', e => { if(e.key==='Enter') runSearch(); });
-  if(query) runSearch(query);
-  else document.getElementById('searchResults').innerHTML = `<div class="empty fadeUp"><span class="eic">🔍</span>Tapez un produit pour voir les vendeurs disponibles autour de vous.</div>`;
+  wireSmartSearchBar('searchInput', () => runSearch());
+  if(query){ document.getElementById('searchInput').value = query; runSearch(query); }
+  else document.getElementById('searchResults').innerHTML = `<div class="empty fadeUp"><span class="eic">🔍</span>Tapez, parlez ou joignez une photo du produit que vous cherchez.</div>`;
 }
 
 async function runSearch(forced){
@@ -1343,13 +1656,14 @@ async function runSearch(forced){
 
   const catalogue = await fetchCatalogueAll();
   const matches = catalogue
-    .filter(c => c.produit.toLowerCase().includes(q.toLowerCase()) && c.stock > 0)
+    .filter(c => c.produit.toLowerCase().includes(q.toLowerCase()) && c.stock > 0 && (c.moderationStatus!=='rejete' || c.vendeurUserId===currentUserId))
     .map(c => {
       const sameZone = c.zone.toLowerCase() === app.profile.zone.toLowerCase();
       const livraison = sameZone ? 300 : 900;
-      return {...c, livraison, total:Number(c.prix)+livraison, sameZone};
+      const prixXOF = convertirVersXOF(c.prix, c.prixDevise);
+      return {...c, livraison, totalXOF:prixXOF+livraison, sameZone};
     })
-    .sort((a,b)=>a.total-b.total);
+    .sort((a,b)=>a.totalXOF-b.totalXOF);
 
   if(matches.length){
     let html = `<div class="sec-lbl">🏆 Meilleures offres pour « ${esc(q)} »</div>`;
@@ -1359,10 +1673,10 @@ async function runSearch(forced){
           <div class="pcard-top">
             ${v.photoUrl ? `<img src="${v.photoUrl}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;margin-right:10px;">` : ''}
             <div><div class="pcard-name">${i===0?'✅ ':''}${esc(v.vendeurNom)}</div><div class="pcard-meta"><span class="local-badge">📍 ${esc(v.zone)}${v.sameZone?' · votre zone':''}</span><span class="trust-badge">🔒 vérifié</span></div></div>
-            <div class="pcard-price"><div class="total">${money(v.total)} F</div><div class="detail">${money(v.prix)} + ${money(v.livraison)} liv.</div></div>
+            <div class="pcard-price"><div class="total">${displayPrice(v.totalXOF, 'XOF')}</div><div class="detail">${displayPrice(v.prix, v.prixDevise)} + ${displayPrice(v.livraison,'XOF')} liv.</div></div>
           </div>
           ${i===0?'<div class="win-badge">🏆 Offre recommandée Aksina</div>':''}
-          <button class="add-cart-btn" data-catid="${v.id}" data-produit="${esc(v.produit)}" data-prix="${v.prix}" data-livraison="${v.livraison}" data-vendeur="${esc(v.vendeurNom)}" data-vendeuruid="${v.vendeurUserId||''}" data-zone="${esc(v.zone)}">🛒 Ajouter au panier</button>
+          <button class="add-cart-btn" data-catid="${v.id}" data-produit="${esc(v.produit)}" data-prix="${convertirVersXOF(v.prix, v.prixDevise)}" data-livraison="${v.livraison}" data-vendeur="${esc(v.vendeurNom)}" data-vendeuruid="${v.vendeurUserId||''}" data-zone="${esc(v.zone)}" data-gc="${v.governanceCircuit?'1':'0'}">🛒 Ajouter au panier</button>
         </div>`;
     });
     r.innerHTML = html;
@@ -1379,18 +1693,54 @@ async function runSearch(forced){
 
   r.innerHTML = `
     <div class="empty fadeUp"><span class="eic">😕</span>Aucun vendeur ne propose <b>« ${esc(q)} »</b> pour l'instant.</div>
-    <div class="seek-box fadeUp"><div class="si">🔎</div><h4>One Seek AI</h4><p>Envoyez votre demande aux vendeurs de votre zone. Vous serez averti dès qu'un vendeur peut vous fournir ce produit.</p><button class="btn-primary" id="sendReq">Envoyer ma demande</button></div>`;
-  document.getElementById('sendReq').addEventListener('click', () => sendRequest(q));
+    <div class="seek-box fadeUp" id="seekBox"><div class="si">🔎</div><h4>One Seek AI</h4><p>Envoyez votre demande aux vendeurs de votre zone. Vous serez averti dès qu'un vendeur peut vous fournir ce produit.</p><button class="btn-primary" id="sendReq">Envoyer ma demande</button></div>`;
+  document.getElementById('sendReq').addEventListener('click', () => runOneSeekSequence(q));
+}
+
+async function runOneSeekSequence(produit){
+  const box = document.getElementById('seekBox');
+  box.innerHTML = `
+    <div class="si">🔎</div>
+    <h4>One Seek AI</h4>
+    <div id="seekStep1" style="text-align:left;font-size:12.5px;font-weight:600;opacity:.35;transition:opacity .4s;margin-bottom:9px;">🔎 Recherche dans ${esc(app.profile.zone)}…</div>
+    <div id="seekStep2" style="text-align:left;font-size:12.5px;font-weight:600;opacity:.15;transition:opacity .4s;margin-bottom:9px;">&nbsp;</div>
+    <div id="seekStep3" style="text-align:left;font-size:12.5px;font-weight:600;opacity:.15;transition:opacity .4s;">&nbsp;</div>`;
+
+  await new Promise(r => setTimeout(r, 650));
+  document.getElementById('seekStep1').style.opacity = '1';
+
+  const { data: vendeursZone } = await sbClient.from('app_profiles').select('nom').eq('role','vendeur').eq('zone', app.profile.zone);
+  const nbVendeurs = (vendeursZone||[]).length;
+  await new Promise(r => setTimeout(r, 500));
+  const step2 = document.getElementById('seekStep2');
+  step2.textContent = nbVendeurs > 0
+    ? `📍 ${nbVendeurs} vendeur${nbVendeurs>1?'s':''} de votre zone consulté${nbVendeurs>1?'s':''}…`
+    : `🌍 Aucun vendeur inscrit ici pour l'instant — extension du rayon…`;
+  step2.style.opacity = '1';
+
+  await new Promise(r => setTimeout(r, 850));
+  let photoJointeUrl = null;
+  if(pendingSearchAttachment && pendingSearchAttachment.kind === 'photo'){ photoJointeUrl = await uploadProductPhoto(pendingSearchAttachment.file); }
+  const sol = { id:uid(), clientNom:app.profile.nom, clientPays:app.profile.pays, zone:app.profile.zone, produit, quantite:1, status:'en_attente', photoUrl:photoJointeUrl };
+  const ok = await insertSolicitation(sol);
+  const step3 = document.getElementById('seekStep3');
+  step3.style.color = ok ? 'var(--green)' : 'var(--red)';
+  step3.style.fontWeight = '800';
+  step3.textContent = ok ? "✅ Demande envoyée — vous serez averti dès qu'un vendeur répond" : "❌ Échec de l'envoi, réessayez";
+  step3.style.opacity = '1';
+
+  await new Promise(r => setTimeout(r, 1300));
+  if(ok){ app.tab = 'delivery'; renderApp(); }
 }
 
 function addToCart(btn){
-  cartItems.push({ id:uid(), catalogueId:btn.dataset.catid, produit:btn.dataset.produit, prix:Number(btn.dataset.prix), livraison:Number(btn.dataset.livraison), vendeurNom:btn.dataset.vendeur, vendeurUserId:btn.dataset.vendeuruid||null, zone:btn.dataset.zone });
+  cartItems.push({ id:uid(), catalogueId:btn.dataset.catid, produit:btn.dataset.produit, prix:Number(btn.dataset.prix), livraison:Number(btn.dataset.livraison), vendeurNom:btn.dataset.vendeur, vendeurUserId:btn.dataset.vendeuruid||null, zone:btn.dataset.zone, governanceCircuit:btn.dataset.gc==='1' });
   btn.textContent = '✓ Ajouté au panier';
   btn.disabled = true;
 }
 
 async function sendRequest(produit){
-  const sol = { id:uid(), clientNom:app.profile.nom, zone:app.profile.zone, produit, quantite:1, status:'en_attente' };
+  const sol = { id:uid(), clientNom:app.profile.nom, clientPays:app.profile.pays, zone:app.profile.zone, produit, quantite:1, status:'en_attente' };
   const ok = await insertSolicitation(sol);
   const toast = document.createElement('div');
   toast.style.cssText = `position:fixed;bottom:90px;left:16px;right:16px;max-width:398px;margin:0 auto;background:${ok?'#059669':'#B91C1C'};color:#fff;padding:12px 14px;border-radius:11px;font-size:12.5px;font-weight:700;z-index:300;text-align:center;`;
@@ -1443,14 +1793,14 @@ async function renderCartTab(){
       const liv = deliveryMode === 'retrait' ? 0 : item.livraison;
       const factureNum = await genererNumeroFacture('C2C');
       const ledgerId = crypto.randomUUID ? crypto.randomUUID() : uid()+uid();
-      await insertOrder({ id:orderId, clientNom:app.profile.nom, clientUserId:currentUserId, clientZone:app.profile.zone, vendeurNom:item.vendeurNom, vendeurUserId:item.vendeurUserId, vendeurZone:item.zone, produit:item.produit, prix:item.prix, status:'nouvelle', factureNum, ledgerId });
+      await insertOrder({ id:orderId, clientNom:app.profile.nom, clientUserId:currentUserId, clientZone:app.profile.zone, vendeurNom:item.vendeurNom, vendeurUserId:item.vendeurUserId, vendeurZone:item.zone, produit:item.produit, prix:item.prix, status:'nouvelle', governanceCircuit:item.governanceCircuit, factureNum, ledgerId });
       if(item.catalogueId){
         const catalogue = await fetchCatalogueAll();
         const prod = catalogue.find(c => c.id === item.catalogueId);
         if(prod) await updateCatalogueStock(item.catalogueId, Math.max(0, prod.stock - 1));
       }
       if(deliveryMode !== 'retrait'){
-        await insertLivraison({ id:uid(), produit:item.produit, clientNom:app.profile.nom, clientUserId:currentUserId, clientZone:app.profile.zone, vendeurNom:item.vendeurNom, vendeurUserId:item.vendeurUserId, vendeurZone:item.zone, prix:item.prix + liv, status:'a_livrer', livreurNom:null });
+        await insertLivraison({ id:uid(), produit:item.produit, clientNom:app.profile.nom, clientUserId:currentUserId, clientZone:app.profile.zone, clientLat:app.profile.lat, clientLng:app.profile.lng, vendeurNom:item.vendeurNom, vendeurUserId:item.vendeurUserId, vendeurZone:item.zone, prix:item.prix + liv, status:'a_livrer', livreurNom:null });
       }
     }
     cartItems = [];
@@ -1482,10 +1832,17 @@ async function renderClientDeliveryTab(){
   mine.forEach((l,i) => {
     const statusMap = { a_livrer:{c:'wait',t:'En attente d\u2019un livreur'}, en_cours:{c:'mid',t:`En route avec ${esc(l.livreurNom||'')}`}, livree:{c:'done',t:'Livré'} };
     const st = statusMap[l.status] || statusMap.a_livrer;
+    let distanceLine = '';
+    if(l.status==='en_cours' && l.livreurLat!=null && l.clientLat!=null){
+      const dist = distanceKm(l.clientLat, l.clientLng, l.livreurLat, l.livreurLng);
+      const ageMin = l.livreurLatUpdatedAt ? Math.round((Date.now()-l.livreurLatUpdatedAt)/60000) : null;
+      distanceLine = `<div style="font-size:11px;color:var(--green);font-weight:700;margin-top:6px;">📍 Livreur à ${formatDistance(dist)}${ageMin!=null?` · position mise à jour il y a ${ageMin<1?'quelques secondes':ageMin+' min'}`:''}</div>`;
+    }
     html += `
       <div class="req-card fadeUp livraison-item" data-id="${l.id}" style="animation-delay:${i*.05}s;cursor:pointer;">
         <div class="req-obj">${esc(l.produit)}</div>
         <div class="status-line"><div class="status-dot ${st.c}"></div><div class="status-txt">${st.t}</div><div class="status-time">${new Date(l.createdAt).toLocaleDateString('fr-FR')}</div></div>
+        ${distanceLine}
         <div class="resp-box"><div class="n">${esc(l.vendeurNom)}</div><div class="m">💰 ${money(l.prix)} F</div></div>
       </div>`;
   });
@@ -1549,12 +1906,24 @@ async function renderCommandesTab(){
   m.innerHTML = `<div class="empty">Chargement…</div>`;
   const orders = await fetchOrdersAll();
   const myOrders = orders.filter(o=>o.vendeurUserId===currentUserId).sort((a,b)=>b.createdAt-a.createdAt);
+  const mesLivs = (await fetchLivraisonsAll()).filter(l => l.vendeurUserId === currentUserId);
+  function livraisonDe(o){
+    const c = mesLivs.filter(l => l.clientUserId === o.clientUserId && l.produit === o.produit);
+    return c.length ? c.sort((a,b)=>Math.abs(a.createdAt-o.createdAt)-Math.abs(b.createdAt-o.createdAt))[0] : null;
+  }
 
   if(!myOrders.length){ m.innerHTML = `<div class="empty fadeUp"><span class="eic">📦</span>Aucune commande pour l'instant.</div>`; return; }
 
   let html = `<div class="sec-lbl">Vos commandes</div>`;
   myOrders.forEach((o,i) => {
-    html += `<div class="req-card commande-item fadeUp" data-id="${o.id}" style="animation-delay:${i*.04}s;cursor:pointer;"><div class="req-obj">${esc(o.produit)}</div><div class="pcard-meta" style="margin-bottom:2px;"><span class="local-badge">${esc(o.clientNom)}</span><span class="local-badge">${esc(o.clientZone)}</span></div><div class="win-badge" style="background:linear-gradient(135deg,var(--green),#059669);">${money(o.prix)} F</div></div>`;
+    const liv = livraisonDe(o);
+    let pos = '';
+    if(liv && liv.status==='en_cours' && liv.livreurLat!=null){
+      const d = distanceKm(app.profile.lat, app.profile.lng, liv.livreurLat, liv.livreurLng);
+      pos = `<div style="font-size:10.5px;color:var(--green);font-weight:700;margin:4px 0;">🛵 ${esc(liv.livreurNom||'Livreur')} en route${d!=null?' · à '+formatDistance(d)+' de vous':''}</div>`;
+    } else if(liv && liv.status==='a_livrer'){ pos = `<div style="font-size:10.5px;color:var(--gold,#b7791f);font-weight:700;margin:4px 0;">⏳ En attente d'un livreur</div>`; }
+    else if(liv && liv.status==='livree'){ pos = `<div style="font-size:10.5px;color:var(--muted);margin:4px 0;">✅ Livré</div>`; }
+    html += `<div class="req-card commande-item fadeUp" data-id="${o.id}" style="animation-delay:${i*.04}s;cursor:pointer;"><div class="req-obj">${esc(o.produit)}</div><div class="pcard-meta" style="margin-bottom:2px;"><span class="local-badge">${esc(o.clientNom)}</span><span class="local-badge">${esc(o.clientZone)}</span></div>${pos}<div class="win-badge" style="background:linear-gradient(135deg,var(--green),#059669);">${money(o.prix)} F</div></div>`;
   });
   m.innerHTML = html;
 
@@ -1586,7 +1955,7 @@ async function respondToSolicitation(s, prix, delai){
 }
 
 /* ================= VENDEUR — PRODUITS ================= */
-let pendingPhotoFile = null;
+let pendingPhotoFiles = [];
 
 async function renderProduitsTab(){
   const m = document.getElementById('main');
@@ -1594,16 +1963,19 @@ async function renderProduitsTab(){
   const all = await fetchCatalogueAll();
   const mine = all.filter(c=>c.vendeurUserId===currentUserId);
   const enRupture = mine.filter(c=>c.stock<=0);
-  pendingPhotoFile = null;
+  pendingPhotoFiles = [];
 
   let html = `
     <div class="sec-lbl">Ajouter un produit</div>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;">
-      <label for="newPhoto" style="width:52px;height:52px;border-radius:12px;border:1.5px dashed var(--border);background:var(--page);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;overflow:hidden;" id="photoPreviewBox">📷</label>
-      <input type="file" id="newPhoto" accept="image/*" style="display:none;">
-      <div style="font-size:10.5px;color:var(--muted);">Prenez ou choisissez une photo du produit (optionnel)</div>
+    <div style="margin-bottom:8px;">
+      <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">Jusqu'à 5 photos, pour montrer le produit sous plusieurs angles</div>
+      <div id="photoGalleryRow" style="display:flex;gap:7px;flex-wrap:wrap;">
+        <label for="newPhoto" id="photoAddSlot" style="width:52px;height:52px;border-radius:12px;border:1.5px dashed var(--border);background:var(--page);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;">📷</label>
+        <input type="file" id="newPhoto" accept="image/*" multiple style="display:none;">
+      </div>
     </div>
-    <div class="add-form"><input id="newProduit" placeholder="Produit (ex. riz brisé)"><input id="newPrix" type="number" placeholder="Prix" style="max-width:75px;"><input id="newStock" type="number" placeholder="Stock" style="max-width:65px;"><button id="addProduitBtn">+</button></div>`;
+    <div class="add-form"><input id="newProduit" placeholder="Produit (ex. riz brisé)"><input id="newPrix" type="number" placeholder="Prix" style="max-width:75px;"><input id="newStock" type="number" placeholder="Stock" style="max-width:65px;"><button id="addProduitBtn">+</button></div>
+    <div style="font-size:10px;color:var(--muted);margin:-8px 2px 14px;">Prix enregistré en ${DEVISE_PAR_PAYS[app.profile.pays]||'XOF'} — la monnaie de votre pays</div>`;
 
   if(enRupture.length){
     html += `<div class="req-card fadeUp" style="border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.05);margin-bottom:14px;">
@@ -1635,12 +2007,27 @@ async function renderProduitsTab(){
   m.innerHTML = html;
 
   document.getElementById('newPhoto').addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if(!file) return;
-    pendingPhotoFile = file;
-    const box = document.getElementById('photoPreviewBox');
-    box.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%;height:100%;object-fit:cover;">`;
+    const files = Array.from(e.target.files).slice(0, 5 - pendingPhotoFiles.length);
+    pendingPhotoFiles.push(...files);
+    renderPhotoGalleryPreview();
   });
+
+  function renderPhotoGalleryPreview(){
+    const row = document.getElementById('photoGalleryRow');
+    const addSlot = document.getElementById('photoAddSlot');
+    row.querySelectorAll('.photo-thumb').forEach(t => t.remove());
+    pendingPhotoFiles.forEach((file, idx) => {
+      const thumb = document.createElement('div');
+      thumb.className = 'photo-thumb';
+      thumb.style.cssText = 'width:52px;height:52px;border-radius:12px;overflow:hidden;position:relative;flex-shrink:0;';
+      thumb.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%;height:100%;object-fit:cover;"><button data-idx="${idx}" class="photo-remove" style="position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer;">×</button>`;
+      row.insertBefore(thumb, addSlot);
+    });
+    addSlot.style.display = pendingPhotoFiles.length >= 5 ? 'none' : 'flex';
+    row.querySelectorAll('.photo-remove').forEach(btn => {
+      btn.addEventListener('click', () => { pendingPhotoFiles.splice(Number(btn.getAttribute('data-idx')), 1); renderPhotoGalleryPreview(); });
+    });
+  }
 
   document.getElementById('addProduitBtn').addEventListener('click', async () => {
     const produit = document.getElementById('newProduit').value.trim();
@@ -1649,9 +2036,13 @@ async function renderProduitsTab(){
     if(!produit || !prix) return;
     const btn = document.getElementById('addProduitBtn');
     btn.disabled = true; btn.textContent = '...';
-    let photoUrl = null;
-    if(pendingPhotoFile){ photoUrl = await uploadProductPhoto(pendingPhotoFile); }
-    await insertCatalogue({ id:uid(), vendeurNom:app.profile.nom, zone:app.profile.zone, produit, prix, stock, photoUrl });
+    const photos = [];
+    for(const file of pendingPhotoFiles){
+      const url = await uploadProductPhoto(file);
+      if(url) photos.push(url);
+    }
+    const prixDevise = DEVISE_PAR_PAYS[app.profile.pays] || 'XOF';
+    await insertCatalogue({ id:uid(), vendeurNom:app.profile.nom, zone:app.profile.zone, produit, prix, prixDevise, stock, photos });
     await resoudreDemandesCorrespondantes(produit, prix);
     renderProduitsTab();
   });
@@ -1668,14 +2059,28 @@ async function renderProduitsTab(){
 }
 
 /* ================= VENDEUR — B2B ================= */
+async function sendB2BRequest(produit){
+  const box = document.getElementById('b2bSeekBox');
+  box.innerHTML = `<div class="si">🏢</div><h4>Envoi en cours…</h4>`;
+  let pieceJointeUrl = null;
+  if(pendingSearchAttachment){ pieceJointeUrl = await uploadProductPhoto(pendingSearchAttachment.file); }
+  const { error } = await sbClient.from('app_b2b_demandes').insert({ id:uid(), client_nom:app.profile.nom, client_user_id:currentUserId, zone:app.profile.zone, produit, piece_jointe_url:pieceJointeUrl, status:'en_attente' });
+  box.innerHTML = error
+    ? `<div class="si">❌</div><h4>Échec de l'envoi</h4><p>Réessayez dans un instant.</p>`
+    : `<div class="si">✅</div><h4>Demande envoyée</h4><p>Les vendeurs B2B peuvent maintenant la voir${pieceJointeUrl ? ', avec votre pièce jointe' : ''}.</p>`;
+}
+
 async function renderB2BTab(){
   const m = document.getElementById('main');
   m.innerHTML = `<div class="empty">Chargement…</div>`;
   const { data, error } = await sbClient.from('app_b2b').select('*').order('created_at', { ascending:false });
-  const all = error ? [] : data.map(r => ({ id:r.id, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, zone:r.zone, produit:r.produit, prixUnitaire:Number(r.prix_unitaire), quantiteMin:r.quantite_min, createdAt:new Date(r.created_at).getTime() }));
+  const all = error ? [] : data.map(r => ({ id:r.id, vendeurNom:r.vendeur_nom, vendeurUserId:r.vendeur_user_id, zone:r.zone, produit:r.produit, prixUnitaire:Number(r.prix_unitaire), quantiteMin:r.quantite_min, moderationStatus:r.moderation_status||'approuve', createdAt:new Date(r.created_at).getTime() }))
+    .filter(b => b.moderationStatus!=='rejete' || b.vendeurUserId===currentUserId);
 
   let html = `
-    <div class="sec-lbl">Publier une offre de gros</div>
+    ${renderSmartSearchBar('b2bSearch', 'Rechercher une offre de gros...', true)}
+    <div id="b2bNotFound" style="display:none;"></div>
+    <div class="sec-lbl" style="margin-top:16px;">Publier une offre de gros</div>
     <div class="add-form" style="flex-wrap:wrap;">
       <input id="b2bProduit" placeholder="Produit (ex. riz brisé, sac 50kg)">
       <input id="b2bPrix" type="number" placeholder="Prix/unité" style="max-width:80px;">
@@ -1690,13 +2095,31 @@ async function renderB2BTab(){
     all.forEach((b,i) => {
       const isMine = b.vendeurUserId === currentUserId;
       html += `
-        <div class="catalog-item fadeUp" style="animation-delay:${i*.04}s;">
-          <div><div class="cn">${esc(b.produit)} ${isMine?'(vous)':''}</div><div class="cz">${esc(b.vendeurNom)} · ${esc(b.zone)} · min. ${b.quantiteMin}</div></div>
+        <div class="catalog-item fadeUp b2b-item" data-search="${esc(b.produit.toLowerCase())}" style="animation-delay:${i*.04}s;">
+          <div><div class="cn">${esc(b.produit)} ${isMine?'(vous)':''}${b.moderationStatus==='en_attente'&&isMine?' ⏳':''}</div><div class="cz">${esc(b.vendeurNom)} · ${esc(b.zone)} · min. ${b.quantiteMin}${b.moderationStatus==='en_attente'&&isMine?' · en attente de vérification':''}</div></div>
           <div class="cp">${money(b.prixUnitaire)} F</div>
         </div>`;
     });
   }
   m.innerHTML = html;
+
+  function runB2BSearch(){
+    const q = document.getElementById('b2bSearch').value.trim().toLowerCase();
+    let visibles = 0;
+    m.querySelectorAll('.b2b-item').forEach(item => {
+      const ok = !q || item.getAttribute('data-search').includes(q);
+      item.style.display = ok ? '' : 'none';
+      if(ok) visibles++;
+    });
+    const box = document.getElementById('b2bNotFound');
+    if(q && visibles === 0){
+      box.style.display = 'block';
+      box.innerHTML = `<div class="seek-box fadeUp" id="b2bSeekBox"><div class="si">🏢</div><h4>Aucune offre trouvée</h4><p>Envoyez une demande aux vendeurs B2B. Joignez un fichier ou une photo si besoin (cahier des charges, facture, échantillon).</p><button class="btn-primary" id="b2bSendReq" type="button">Envoyer ma demande B2B</button></div>`;
+      document.getElementById('b2bSendReq').addEventListener('click', () => sendB2BRequest(q));
+    } else { box.style.display = 'none'; }
+  }
+  wireSmartSearchBar('b2bSearch', runB2BSearch);
+  document.getElementById('b2bSearch').addEventListener('input', runB2BSearch);
 
   document.getElementById('b2bAddBtn').addEventListener('click', async () => {
     const produit = document.getElementById('b2bProduit').value.trim();
@@ -1704,7 +2127,7 @@ async function renderB2BTab(){
     const qte = document.getElementById('b2bQte').value || 1;
     const err = document.getElementById('b2bErr');
     if(!produit || !prix){ err.textContent = 'Produit et prix requis.'; return; }
-    const { error } = await sbClient.from('app_b2b').insert({ id:uid(), vendeur_nom:app.profile.nom, vendeur_user_id:currentUserId, zone:app.profile.zone, produit, prix_unitaire:prix, quantite_min:qte });
+    const { error } = await sbClient.from('app_b2b').insert({ id:uid(), vendeur_nom:app.profile.nom, vendeur_user_id:currentUserId, zone:app.profile.zone, produit, prix_unitaire:prix, quantite_min:qte, moderation_status:'approuve' });
     if(error){ err.textContent = "Échec de la publication."; console.error(error); return; }
     renderB2BTab();
   });
@@ -1769,6 +2192,23 @@ async function renderLivreurHomeTab(){
 }
 
 /* ================= LIVREUR — MISSION ================= */
+let livreurWatchId = null;
+let lastPositionUpdate = 0;
+function startLivreurPositionSharing(livraisonIds){
+  if(livreurWatchId || !navigator.geolocation) return;
+  livreurWatchId = navigator.geolocation.watchPosition((pos) => {
+    const now = Date.now();
+    if(now - lastPositionUpdate < 20000) return; // pas plus d'une fois toutes les 20 secondes
+    lastPositionUpdate = now;
+    app.profile.lat = pos.coords.latitude;
+    app.profile.lng = pos.coords.longitude;
+    livraisonIds.forEach(id => updateLivreurPosition(id, pos.coords.latitude, pos.coords.longitude));
+  }, () => {}, { enableHighAccuracy:true, maximumAge:15000 });
+}
+function stopLivreurPositionSharing(){
+  if(livreurWatchId){ navigator.geolocation.clearWatch(livreurWatchId); livreurWatchId = null; }
+}
+
 async function renderMissionTab(){
   const m = document.getElementById('main');
   m.innerHTML = `<div class="empty">Chargement…</div>`;
@@ -1782,8 +2222,11 @@ async function renderMissionTab(){
   if(mesLivraisons.length){
     html += `<div class="sec-lbl">Votre mission en cours</div>`;
     mesLivraisons.forEach(l => {
-      html += `<div class="req-card" data-id="${l.id}"><div class="req-obj">🛵 ${esc(l.produit)}</div><div class="pcard-meta" style="margin-bottom:8px;"><span class="local-badge">De ${esc(l.vendeurNom)}</span><span class="local-badge">Vers ${esc(l.clientNom)}, ${esc(l.clientZone)}</span></div><button class="respond-btn deliver-done" style="width:100%;">Marquer comme livré</button></div>`;
+      const dist = distanceKm(app.profile.lat, app.profile.lng, l.clientLat, l.clientLng);
+      const distTxt = formatDistance(dist);
+      html += `<div class="req-card" data-id="${l.id}"><div class="req-obj">🛵 ${esc(l.produit)}</div><div class="pcard-meta" style="margin-bottom:8px;"><span class="local-badge">De ${esc(l.vendeurNom)}</span><span class="local-badge">Vers ${esc(l.clientNom)}, ${esc(l.clientZone)}</span>${distTxt?`<span class="local-badge">📍 ${distTxt} du client</span>`:''}</div><button class="respond-btn deliver-done" style="width:100%;">Marquer comme livré</button></div>`;
     });
+    startLivreurPositionSharing(mesLivraisons.map(l=>l.id));
   }
   if(disponibles.length){
     html += `<div class="sec-lbl" style="margin-top:16px;">Disponibles dans votre zone</div>`;
@@ -1804,6 +2247,7 @@ async function renderMissionTab(){
     btn.disabled = true; btn.textContent = '...';
     const id = btn.closest('.req-card').getAttribute('data-id');
     await updateLivraison(id, { status:'livree' });
+    stopLivreurPositionSharing();
     renderMissionTab();
   }));
 }
@@ -1968,9 +2412,14 @@ async function renderProfileTab(){
       return html;
     })()}
     <button class="btn-ghost" id="changePwdBtn" style="border:1.5px solid var(--border);border-radius:11px;text-align:left;">🔒 Modifier votre mot de passe</button>
+    <div style="display:flex;gap:7px;margin-top:10px;">
+      <button class="lang-btn" data-lang="fr" style="flex:1;border:1.5px solid ${currentLang==='fr'?'var(--orange)':'var(--border)'};background:${currentLang==='fr'?'var(--orange)':'#fff'};color:${currentLang==='fr'?'#fff':'var(--ink)'};border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer;">🇫🇷 Français</button>
+      <button class="lang-btn" data-lang="en" style="flex:1;border:1.5px solid ${currentLang==='en'?'var(--orange)':'var(--border)'};background:${currentLang==='en'?'var(--orange)':'#fff'};color:${currentLang==='en'?'#fff':'var(--ink)'};border-radius:10px;padding:9px;font-size:12px;font-weight:700;cursor:pointer;">🇬🇧 English</button>
+    </div>
     <button class="btn-ghost" id="supportBtn" style="border:1.5px solid var(--border);border-radius:11px;margin-top:16px;">💬 Service assistance</button>
     <button class="btn-ghost" id="logoutBtn" style="color:var(--red);font-weight:700;margin-top:8px;">🚪 Se déconnecter</button>`;
 
+  m.querySelectorAll('.lang-btn').forEach(btn => btn.addEventListener('click', () => setLang(btn.getAttribute('data-lang'))));
   const addEmailBtn = document.getElementById('addEmailBtn');
   if(addEmailBtn) addEmailBtn.addEventListener('click', () => renderAddContactSheet('email'));
   const addPhoneBtn = document.getElementById('addPhoneBtn');
@@ -2024,6 +2473,81 @@ function initAIAssistant(){
   document.getElementById('aiPanelClose').addEventListener('click', () => panel.style.display = 'none');
   document.getElementById('aiSend').addEventListener('click', sendAIMessage);
   document.getElementById('aiInput').addEventListener('keydown', e => { if(e.key === 'Enter') sendAIMessage(); });
+  brancherMicro('aiInput', 'aiMic', () => sendAIMessage());
+
+  document.getElementById('aiMenuBtn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const menu = document.getElementById('aiQuickMenu');
+    if(menu.style.display === 'block'){ menu.style.display = 'none'; return; }
+    menu.innerHTML = getAIQuickActions().map((a,i) => `
+      <button class="ai-quick-action" data-idx="${i}" style="width:100%;text-align:left;padding:11px 14px;border:none;background:none;font-size:12px;color:var(--ink);cursor:pointer;${i>0?'border-top:1px solid #eee;':''}">${a.label}</button>`).join('');
+    menu.style.display = 'block';
+    menu.querySelectorAll('.ai-quick-action').forEach(b => {
+      b.addEventListener('click', () => {
+        menu.style.display = 'none';
+        getAIQuickActions()[Number(b.getAttribute('data-idx'))].run();
+      });
+    });
+  });
+  document.addEventListener('click', () => { const menu = document.getElementById('aiQuickMenu'); if(menu) menu.style.display = 'none'; });
+}
+
+function lancerPhraseIA(phrase){ document.getElementById('aiInput').value = phrase; sendAIMessage(); }
+function preremplirIA(texte, aide){
+  const inp = document.getElementById('aiInput'); inp.value = texte; inp.focus();
+  if(aide) addAIMessage(aide, 'bot');
+}
+function getAIQuickActions(){
+  const nav = (tab) => () => allerA(tab);
+  const phrase = (p) => () => lancerPhraseIA(p);
+  const modele = (t, aide) => () => preremplirIA(t, aide);
+  const aideAssistance = () => { fermerIA(); app.tab='profile'; renderApp(); setTimeout(renderSupportScreen, 150); };
+  if(app.role === 'client'){
+    return [
+      { label:'🔍 Chercher un produit', run:modele('cherche ', 'Dites ou écrivez par exemple : « cherche riz brisé » (boutique B2C) ou « cherche iPhone dans le Bazar ».') },
+      { label:'🛒 Ajouter un produit au panier', run:modele('ajoute  au panier', 'Exemple : « ajoute riz brisé au panier ». Je prends la meilleure offre.') },
+      { label:'🛵 Mes livraisons en cours', run:phrase('montre mes livraisons en cours') },
+      { label:'📞 Appeler le livreur', run:phrase('appelle le livreur') },
+      { label:'📞 Appeler le vendeur', run:phrase('appelle le vendeur') },
+      { label:'💬 Écrire au livreur', run:modele('dis au livreur que ', 'Terminez la phrase, par exemple : « dis au livreur que je suis devant le portail ».') },
+      { label:'💬 Écrire au vendeur', run:modele('dis au vendeur que ', 'Terminez la phrase, par exemple : « dis au vendeur que je passe ce soir ».') },
+      { label:'🛍️ Publier dans le Bazar', run:modele('publie  à  dans le Bazar', 'Exemple : « publie canapé à 80000 dans le Bazar ». Pour offrir : « donne canapé dans le Bazar ».') },
+      { label:'🛒 Voir mon panier', run:nav('cart') },
+      { label:'💬 Service assistance', run:aideAssistance },
+    ];
+  } else if(app.role === 'vendeur'){
+    return [
+      { label:'📦 Commandes en cours', run:phrase('montre toutes mes commandes en cours') },
+      { label:"📊 Ventes d'aujourd'hui", run:phrase("montre mes ventes d'aujourd'hui") },
+      { label:"📊 Ventes d'hier", run:phrase("montre mes ventes d'hier") },
+      { label:'📊 Ventes de la semaine', run:phrase('montre mes ventes de la semaine') },
+      { label:'➕ Publier un produit', run:modele('ajoute  à  dans ma boutique B2C', 'Exemple : « ajoute riz brisé à 500 dans ma boutique B2C ». Variantes : « dans le B2B » ou « dans le Bazar ».') },
+      { label:'📦 Modifier le stock', run:modele('mets le stock de  à ', 'Exemples : « mets le stock de riz à 20 », « enlève le stock de riz et de sucre », « ajoute 10 au stock de huile ».') },
+      { label:'🔍 Chercher un produit', run:modele('cherche ', 'Ajoutez le canal : « cherche sucre dans le B2B », « dans le Bazar » ou « dans le B2C ».') },
+      { label:'📞 Appeler le client', run:phrase('appelle le client') },
+      { label:'📞 Appeler le livreur', run:phrase('appelle le livreur') },
+      { label:'💬 Écrire au client', run:modele('dis au client que ', 'Terminez la phrase, par exemple : « dis au client que sa commande est prête ».') },
+      { label:'🔎 Demandes non satisfaites', run:nav('demandesFeed') },
+      { label:'🏢 Ouvrir le B2B', run:nav('b2b') },
+      { label:'📊 Tableau de bord', run:nav('dashboard') },
+      { label:'💬 Service assistance', run:aideAssistance },
+    ];
+  } else {
+    return [
+      { label:'📦 Mes missions en cours', run:phrase('montre mes missions en cours') },
+      { label:'🛵 Prendre une mission', run:phrase('prends la mission') },
+      { label:"✅ J'ai livré", run:phrase("j'ai livré") },
+      { label:'💬 « Je suis arrivé » au client', run:phrase('dis au client que je suis arrivé') },
+      { label:'📞 Appeler le client', run:phrase('appelle le client') },
+      { label:'📞 Appeler le vendeur', run:phrase('appelle le vendeur') },
+      { label:'🟢 Je suis disponible', run:phrase('je suis disponible') },
+      { label:'⚫ Je suis indisponible', run:phrase('je suis indisponible') },
+      { label:'💰 Mes revenus', run:nav('revenus') },
+      { label:'🔍 Chercher un produit', run:modele('cherche ', 'Exemples : « cherche riz » (B2C) ou « cherche iPhone dans le Bazar ».') },
+      { label:'🛍️ Publier dans le Bazar', run:modele('publie  à  dans le Bazar', 'Exemple : « publie moto à 300000 dans le Bazar ».') },
+      { label:'💬 Service assistance', run:aideAssistance },
+    ];
+  }
 }
 
 function addAIMessage(text, who){
@@ -2035,29 +2559,318 @@ function addAIMessage(text, who){
   box.scrollTop = box.scrollHeight;
 }
 
+/* ================= ASSISTANT IA — MOTEUR D'ACTIONS RÉEL (écrit ou vocal) ================= */
+function sansAccent(s){ return (s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[’']/g,' ').replace(/\s+/g,' ').trim(); }
+function majuscule(s){ s=(s||'').trim(); return s.charAt(0).toUpperCase()+s.slice(1); }
+function fermerIA(){ document.getElementById('aiPanel').style.display='none'; }
+function allerA(tab){ fermerIA(); app.tab=tab; renderApp(); }
+function boutonIA(label, tab){ return `<div style="margin-top:6px;"><button type="button" onclick="allerA('${tab}')" style="background:#1E3A5F;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;">${label}</button></div>`; }
+function listeIA(lignes){ return lignes.map(l => `<div style="margin-top:4px;">• ${l}</div>`).join(''); }
+
+function extraireTerme(t){
+  return t.replace(/\b(recherche|recherches|rechercher|cherche|chercher|trouve|trouver|montre|montrer|affiche|afficher|fais|fait|faire|moi|me|s il|te|plait|stp|une|un|de|du|des|le|la|les|dans|sur|en|au|aux|ou|et|produit|produits|article|articles|annonce|annonces|b2c|b2b|bazar|boutique|catalogue|tel|telle|l|d|y|a|il|as|tu|mes|mon|ma)\b/g,' ').replace(/\s+/g,' ').trim();
+}
+function canalDemande(t){
+  if(/\bb2b\b|\bgros\b/.test(t)) return 'b2b';
+  if(/\bbazar\b/.test(t)) return 'bazar';
+  if(/\bb2c\b|boutique|catalogue/.test(t)) return 'b2c';
+  return null;
+}
+
+async function chercherB2C(terme){
+  const mots = terme.split(' ').filter(Boolean);
+  const cat = await fetchCatalogueAll();
+  return cat.filter(c => c.stock>0 && c.moderationStatus!=='rejete' && mots.every(mo => sansAccent(c.produit).includes(mo)))
+    .map(c => ({ c, xof: convertirVersXOF(c.prix, c.prixDevise) })).sort((a,b)=>a.xof-b.xof);
+}
+async function chercherBazar(terme){
+  const mots = terme.split(' ').filter(Boolean);
+  const all = await fetchBazarAll();
+  return all.filter(b => b.moderationStatus!=='rejete' && mots.every(mo => sansAccent(b.titre).includes(mo)))
+    .sort((a,b)=> (b.zone.toLowerCase()===app.profile.zone.toLowerCase()) - (a.zone.toLowerCase()===app.profile.zone.toLowerCase()));
+}
+async function chercherB2BIA(terme){
+  const mots = terme.split(' ').filter(Boolean);
+  const { data } = await sbClient.from('app_b2b').select('*').order('created_at',{ascending:false});
+  return (data||[]).filter(b => b.moderation_status!=='rejete' && mots.every(mo => sansAccent(b.produit).includes(mo)));
+}
+
+async function trouverLivraisonCible(t){
+  const all = await fetchLivraisonsAll();
+  const mine = all.filter(l => app.role==='client' ? l.clientUserId===currentUserId : (app.role==='vendeur' ? l.vendeurUserId===currentUserId : l.livreurUserId===currentUserId));
+  if(!mine.length) return null;
+  const parProduit = mine.filter(l => t.includes(sansAccent(l.produit)));
+  const pool = parProduit.length ? parProduit : mine;
+  const actives = pool.filter(l => l.status!=='livree');
+  return (actives.length ? actives : pool).sort((a,b)=>b.createdAt-a.createdAt)[0];
+}
+function interlocuteur(t, l){
+  let qui = /\blivreur\b/.test(t) ? 'livreur' : (/\bvendeur\b/.test(t) ? 'vendeur' : (/\bclient\b/.test(t) ? 'client' : null));
+  if(!qui){
+    if(app.role==='livreur') qui = 'client';
+    else if(app.role==='vendeur') qui = l.livreurUserId ? 'livreur' : 'client';
+    else qui = l.livreurUserId ? 'livreur' : 'vendeur';
+  }
+  if(qui==='vendeur') return { qui, userId:l.vendeurUserId, nom:l.vendeurNom };
+  if(qui==='livreur') return { qui, userId:l.livreurUserId, nom:l.livreurNom };
+  return { qui, userId:l.clientUserId, nom:l.clientNom };
+}
+async function numeroDe(userId){
+  if(!userId) return null;
+  const { data } = await sbClient.from('app_profiles').select('contact_phone').eq('user_id', userId).not('contact_phone','is',null).limit(1);
+  const p = data && data[0] && data[0].contact_phone;
+  return p ? String(p).replace(/[^\d+]/g,'') : null;
+}
+
+function periodeDemandee(t){
+  const d = new Date(); d.setHours(0,0,0,0);
+  const T0 = d.getTime(), J = 86400000;
+  if(/avant hier/.test(t)) return { label:"avant-hier", from:T0-2*J, to:T0-J };
+  if(/\bhier\b/.test(t)) return { label:"hier", from:T0-J, to:T0 };
+  if(/semaine/.test(t)) return { label:"les 7 derniers jours", from:T0-6*J, to:T0+J };
+  if(/\bmois\b/.test(t)) return { label:"ce mois", from:new Date(d.getFullYear(), d.getMonth(), 1).getTime(), to:T0+J };
+  if(/\bannee\b/.test(t)) return { label:"cette année", from:new Date(d.getFullYear(),0,1).getTime(), to:T0+J };
+  return { label:"aujourd'hui", from:T0, to:T0+J };
+}
+
+function analyserPublication(orig){
+  let w = orig.replace(/[’]/g,"'").replace(/\s+/g,' ').trim();
+  const lower = w.toLowerCase();
+  if(!/\b(publie|publier|ajoute|ajouter|cr[eé]e|cr[eé]er|poste|poster|mets|mettre|vends|vendre|donne|donner|[eé]change|[eé]changer)\b/.test(lower)) return null;
+  if(/panier/.test(lower) || /\bstock\b/.test(lower)) return null;
+  const canal = canalDemande(sansAccent(w));
+  const descriptionDemandee = /description/.test(lower);
+  w = w.replace(/(?:dans|sur|en|vers)\s+(?:le|la|ma|mon|l')?\s*(?:bazar|boutique(?:\s+(?:b2b|b2c))?|b2b|b2c|catalogue)\b/ig,' ')
+       .replace(/(?:cr[eé]e|cr[eé]er|r[eé]dige|g[eé]n[eè]re|fais|fait)(?:\s*-?\s*moi)?\s+(?:une|la|sa)?\s*description\s+(?:sur|de|pour|du)?\s*(?:ce|cet|cette|le|la)?\s*(?:produit|article)?\s*(?:et|puis)?/ig,' ')
+       .replace(/\s+/g,' ').trim();
+  const type = /\b(donne|donner|gratuit|gratuitement)\b/i.test(w) ? 'donner' : (/\b[eé]chang/i.test(w) ? 'echanger' : 'vendre');
+  const m = w.match(/(?:ajoute|ajouter|publie|publier|cr[eé]e|cr[eé]er|poste|poster|mets|mettre|vends|vendre|donne|donner|[eé]change|[eé]changer)(?:\s*-?\s*(?:moi|le|la|les|un|une|ce|cet|cette|des|du|produit|article|annonce|l'))*\s*(.*)$/i);
+  if(!m) return { nom:null, prix:0, type, canal, descriptionDemandee };
+  let reste = (m[1]||'').trim();
+  let prix = 0;
+  const pm = reste.match(/(?:^|\s)(?:à|a|au prix de|pour|prix|contre)\s*(\d[\d\s.]*)\s*(?:f\b|fcfa|cfa|francs?)?\s*$/i);
+  if(pm){ prix = parseInt(pm[1].replace(/[\s.]/g,''),10); reste = reste.slice(0, pm.index).trim(); }
+  let nom = reste.replace(/^(?:le|la|les|ce|cet|cette|moi)\s+/i,'').replace(/\s+(?:et|puis)$/i,'').replace(/^(?:et|puis)\s*/i,'').trim();
+  if(nom.length < 2 || /^(produit|article|annonce|ca|ça|ce produit)$/i.test(nom)) nom = null;
+  return { nom, prix, type, canal, descriptionDemandee };
+}
+
+async function executerPublication(p){
+  if(!p.nom) return "Quel est le nom du produit ? Par exemple : « publie riz brisé à 500 dans le Bazar ».";
+  let canal = p.canal || (app.role==='vendeur' ? null : 'bazar');
+  if(!canal) return "Où voulez-vous le publier ? Dites « dans ma boutique B2C », « dans le B2B » ou « dans le Bazar ».";
+  if((canal==='b2c' || canal==='b2b') && app.role!=='vendeur') return "Seuls les vendeurs publient en B2C ou en B2B. Je peux le publier dans le Bazar si vous voulez.";
+  if(p.type!=='donner' && !p.prix) return `À quel prix voulez-vous publier « ${esc(p.nom)} » ?`;
+  const nom = majuscule(p.nom);
+  const note = p.descriptionDemandee ? ligneNote("La rédaction automatique de la description arrive avec le serveur IA. Le produit est déjà publié, vous pourrez la compléter.") : '';
+  if(canal==='b2c'){
+    await insertCatalogue({ id:uid(), vendeurNom:app.profile.nom, zone:app.profile.zone, produit:nom, prix:p.prix, prixDevise:(DEVISE_PAR_PAYS[app.profile.pays]||'XOF'), stock:10, photos:[] });
+    await resoudreDemandesCorrespondantes(nom, p.prix);
+    return `✅ <b>${esc(nom)}</b> est publié dans votre boutique B2C à ${displayPrice(p.prix, DEVISE_PAR_PAYS[app.profile.pays]||'XOF')} (stock : 10).${note}`;
+  }
+  if(canal==='b2b'){
+    const { error } = await sbClient.from('app_b2b').insert({ id:uid(), vendeur_nom:app.profile.nom, vendeur_user_id:currentUserId, zone:app.profile.zone, produit:nom, prix_unitaire:p.prix, quantite_min:1, moderation_status:'approuve' });
+    return error ? "❌ La publication B2B a échoué, réessayez." : `✅ <b>${esc(nom)}</b> est publié en B2B à ${money(p.prix)} F l'unité.${note}`;
+  }
+  await insertBazar({ id:uid(), titre:nom, prix:p.type==='donner'?0:p.prix, type:p.type, photoUrl:null, auteur:app.profile.nom, zone:app.profile.zone });
+  const libelle = p.type==='donner' ? 'à donner' : (p.type==='echanger' ? 'à échanger' : `à ${money(p.prix)} F`);
+  return `✅ <b>${esc(nom)}</b> est publié dans le Bazar, ${libelle}.${note}`;
+}
+function ligneNote(txt){ return `<div style="margin-top:6px;font-size:11px;opacity:.75;">ℹ️ ${txt}</div>`; }
+
+async function moteurIA(orig){
+  const t = sansAccent(orig);
+  const role = app.role;
+
+  // --- Assistance ---
+  if(/assistance|support|reclam|probleme|\baide\b/.test(t) && !/produit/.test(t) && !/(dis lui|dis leur|dis au |dis a |previens|informe|ecris)/.test(t)){
+    fermerIA(); app.tab='profile'; renderApp(); setTimeout(renderSupportScreen,150);
+    return "💬 J'ouvre le service assistance.";
+  }
+
+  // --- Ajouter au panier (client) ---
+  if(role==='client' && /\b(ajoute|ajouter|mets|mettre|rajoute|met)\b.*panier/.test(t)){
+    const terme = extraireTerme(t.replace(/panier|mon|\b(ajoute|ajouter|mets|mettre|rajoute|met)\b/g,' '));
+    if(!terme) return "Quel produit voulez-vous ajouter au panier ?";
+    const res = await chercherB2C(terme);
+    if(!res.length) return `Personne ne propose « ${esc(terme)} » pour l'instant. Dites « cherche ${esc(terme)} » pour lancer une demande aux vendeurs.`;
+    const best = res[0].c;
+    const sameZone = best.zone.toLowerCase()===app.profile.zone.toLowerCase();
+    cartItems.push({ id:uid(), catalogueId:best.id, produit:best.produit, prix:convertirVersXOF(best.prix,best.prixDevise), livraison:sameZone?300:900, vendeurNom:best.vendeurNom, vendeurUserId:best.vendeurUserId, zone:best.zone, governanceCircuit:best.governanceCircuit });
+    return `🛒 <b>${esc(best.produit)}</b> (${esc(best.vendeurNom)}, ${displayPrice(best.prix,best.prixDevise)}) est dans votre panier.${boutonIA('Voir mon panier','cart')}`;
+  }
+
+  // --- Envoyer un message ---
+  if(/(dis lui|dis leur|dis au |dis a |previens|informe|ecris lui|ecris au |ecris a |envoie.*message|envoyer.*message)/.test(t)){
+    const origN = orig.replace(/[’]/g,"'");
+    const mm = origN.match(/(?:dis[- ]?lui|dis[- ]?leur|dis(?:[- ]?(?:au|à la|à|a la|a))\s+(?:client|livreur|vendeur)|pr[eé]viens(?:\s+(?:le|la))?\s*(?:client|livreur|vendeur)?|informe(?:\s+(?:le|la))?\s*(?:client|livreur|vendeur)?|[eé]cris[- ]?lui|[eé]cris(?:\s+(?:au|à la|à|a la|a))\s+(?:client|livreur|vendeur))\s*(?:que|qu')?\s*(.+)$/i);
+    let msg = mm ? mm[1].trim() : '';
+    if(!msg && /arrive/.test(t)) msg = "je suis arrivé";
+    if(!msg) return "Que voulez-vous leur dire ? Par exemple : « dis au client que je suis arrivé ».";
+    const l = await trouverLivraisonCible(t);
+    if(!l) return "Je ne trouve aucune livraison en cours à laquelle rattacher ce message.";
+    const dest = interlocuteur(t, l);
+    if(!dest.userId) return `Il n'y a pas encore de ${dest.qui} sur cette livraison (${esc(l.produit)}).`;
+    const { error } = await sbClient.from('app_messages').insert({ id:uid(), from_user_id:currentUserId, from_nom:app.profile.nom, to_user_id:dest.userId, livraison_id:l.id, message:majuscule(msg) });
+    return error ? "❌ Le message n'a pas pu être envoyé, réessayez." : `💬 Message envoyé à <b>${esc(dest.nom||dest.qui)}</b> (${esc(l.produit)}) : « ${esc(majuscule(msg))} ». Il le voit tout de suite.`;
+  }
+
+  // --- Appeler ---
+  if(/\b(appelle|appeler|telephone|telephoner|joindre|contacte|contacter|passe.*appel)\b/.test(t)){
+    const l = await trouverLivraisonCible(t);
+    if(!l) return "Je ne trouve aucune commande ou livraison à laquelle rattacher cet appel.";
+    const dest = interlocuteur(t, l);
+    if(!dest.userId) return `Il n'y a pas encore de ${dest.qui} sur cette livraison (${esc(l.produit)}).`;
+    const num = await numeroDe(dest.userId);
+    if(!num) return `${esc(dest.nom||dest.qui)} n'a pas encore de numéro enregistré. Je peux lui envoyer un message à la place : « dis-lui que ... ».`;
+    setTimeout(() => { window.location.href = 'tel:'+num; }, 600);
+    return `📞 J'appelle <b>${esc(dest.nom||dest.qui)}</b> (${esc(l.produit)}) au ${esc(num)}…`;
+  }
+
+  // --- Publier (vendeur : B2C/B2B/Bazar ; client et livreur : Bazar) ---
+  const pub = analyserPublication(orig);
+  if(pub && (pub.prix>0 || pub.canal || pub.descriptionDemandee) && !/\b(ajout|ajouter)\b.*\bproduit\b$/.test(t.trim()) ){
+    return await executerPublication(pub);
+  }
+
+  // --- Stock (vendeur) ---
+  if(role==='vendeur' && /\b(stock|rupture|epuise)/.test(t) && /(enleve|retire|supprime|vide|mets|met|passe|ajoute|augmente|rajoute|reduis|baisse|rupture|epuise|plus de)/.test(t)){
+    const cat = (await fetchCatalogueAll()).filter(c => c.vendeurUserId===currentUserId);
+    const trouves = cat.filter(c => t.includes(sansAccent(c.produit)));
+    if(!trouves.length) return cat.length ? `Je ne reconnais aucun de vos produits dans cette phrase. Vos produits : ${cat.slice(0,6).map(c=>esc(c.produit)).join(', ')}.` : "Vous n'avez pas encore de produit dans votre catalogue.";
+    let reste = t; trouves.forEach(c => { reste = reste.split(sansAccent(c.produit)).join(' '); });
+    const nb = (reste.match(/\d+/)||[])[0]; const n = nb ? parseInt(nb,10) : null;
+    const lignes = [];
+    for(const c of trouves){
+      let nouveau;
+      if(/rupture|epuise|plus de stock|vide/.test(t)) nouveau = 0;
+      else if(n!==null && /(mets|met|passe|fixe|regle).*(a|sur) \d+|stock.*\ba \d+/.test(t)) nouveau = n;
+      else if(n!==null && /(ajoute|augmente|rajoute)/.test(t)) nouveau = c.stock + n;
+      else if(n!==null && /(enleve|retire|reduis|baisse|supprime)/.test(t)) nouveau = Math.max(0, c.stock - n);
+      else if(/(enleve|retire|supprime)/.test(t)) nouveau = 0;
+      else if(n!==null) nouveau = n;
+      else continue;
+      await updateCatalogueStock(c.id, nouveau);
+      lignes.push(`<b>${esc(c.produit)}</b> : ${c.stock} → <b>${nouveau}</b>`);
+    }
+    return lignes.length ? `📦 Stock mis à jour :${listeIA(lignes)}` : "Précisez la quantité, par exemple « mets le stock de riz à 20 » ou « enlève le stock de riz ».";
+  }
+
+  // --- Ventes par période (vendeur) ---
+  if(role==='vendeur' && /(vente|vendu|chiffre d affaires)/.test(t)){
+    const per = periodeDemandee(t);
+    const cmd = (await fetchOrdersAll()).filter(o => o.vendeurUserId===currentUserId && o.createdAt>=per.from && o.createdAt<per.to && o.refundStatus!=='rembourse');
+    if(!cmd.length) return `📊 Aucune vente ${per.label==="aujourd'hui" ? "aujourd'hui" : (per.label.startsWith('les')||per.label.startsWith('cette')||per.label.startsWith('ce ') ? per.label : 'd\''+per.label)}.`;
+    const total = cmd.reduce((sum,o)=>sum+o.prix,0);
+    return `📊 Ventes (${per.label}) : <b>${cmd.length} commande${cmd.length>1?'s':''}</b> pour <b>${money(total)} F</b>.${listeIA(cmd.slice(0,6).map(o=>`${esc(o.produit)} — ${esc(o.clientNom)} — ${money(o.prix)} F`))}${boutonIA('Ouvrir mes commandes','commandes')}`;
+  }
+
+  // --- Commandes en cours (vendeur) ---
+  if(role==='vendeur' && /command/.test(t)){
+    const cmd = (await fetchOrdersAll()).filter(o => o.vendeurUserId===currentUserId && o.status!=='terminee' && o.refundStatus!=='rembourse').sort((a,b)=>b.createdAt-a.createdAt);
+    if(!cmd.length) return "📦 Aucune commande en cours pour l'instant.";
+    return `📦 <b>${cmd.length} commande${cmd.length>1?'s':''} en cours</b> :${listeIA(cmd.slice(0,8).map(o=>`${esc(o.produit)} — ${esc(o.clientNom)} — ${money(o.prix)} F`))}${boutonIA('Ouvrir mes commandes','commandes')}`;
+  }
+
+  // --- Livreur : prendre une mission / terminer / disponibilité ---
+  if(role==='livreur'){
+    if(/\b(prend|prends|prendre|accepte|accepter)\b.*\bmission/.test(t) || /\bmission\b.*\b(prend|prends|accepte)\b/.test(t)){
+      const all = await fetchLivraisonsAll();
+      const dispo = all.filter(l => l.status==='a_livrer');
+      if(!dispo.length) return "Aucune mission disponible pour l'instant.";
+      const parProduit = dispo.filter(l => t.includes(sansAccent(l.produit)));
+      const cible = parProduit.length===1 ? parProduit[0] : (dispo.length===1 ? dispo[0] : null);
+      if(!cible) return `Plusieurs missions sont disponibles. Précisez laquelle :${listeIA(dispo.slice(0,6).map(l=>`${esc(l.produit)} (${esc(l.vendeurNom)} → ${esc(l.clientZone)})`))}<div style="margin-top:6px;">Dites par exemple « prends la mission ${esc(dispo[0].produit)} ».</div>`;
+      await updateLivraison(cible.id, { status:'en_cours', livreurNom:app.profile.nom, livreurUserId:currentUserId });
+      setTimeout(() => allerA('mission'), 900);
+      return `🛵 Mission prise : <b>${esc(cible.produit)}</b> (${esc(cible.vendeurNom)} → ${esc(cible.clientNom)}). Je vous ouvre vos missions.`;
+    }
+    if(/(j ai livre|c est livre|marque.*livre|mission terminee|termine.*mission|livraison terminee)/.test(t)){
+      const all = await fetchLivraisonsAll();
+      const mes = all.filter(l => l.status==='en_cours' && l.livreurUserId===currentUserId);
+      if(!mes.length) return "Vous n'avez aucune mission en cours.";
+      const parProduit = mes.filter(l => t.includes(sansAccent(l.produit)));
+      const cible = parProduit.length===1 ? parProduit[0] : (mes.length===1 ? mes[0] : null);
+      if(!cible) return `Vous avez plusieurs missions en cours, précisez laquelle :${listeIA(mes.map(l=>esc(l.produit)))}`;
+      await updateLivraison(cible.id, { status:'livree' });
+      if(mes.length===1) stopLivreurPositionSharing();
+      return `✅ <b>${esc(cible.produit)}</b> est marqué comme livré.`;
+    }
+    if(/(indisponible|hors ligne|plus disponible|pause)/.test(t)){ await setDisponibilite('livreur', false); app.profile.disponible=false; return "⚫ Vous êtes maintenant indisponible."; }
+    if(/(disponible|en ligne|reprendre)/.test(t) && !/mission/.test(t)){ await setDisponibilite('livreur', true); app.profile.disponible=true; return "🟢 Vous êtes maintenant disponible."; }
+    if(/mission/.test(t)){
+      const all = await fetchLivraisonsAll();
+      const mes = all.filter(l => l.status==='en_cours' && l.livreurUserId===currentUserId);
+      const dispo = all.filter(l => l.status==='a_livrer');
+      const lignes = mes.map(l => { const d = distanceKm(app.profile.lat, app.profile.lng, l.clientLat, l.clientLng); return `${esc(l.produit)} → ${esc(l.clientNom)}${d!=null?' ('+formatDistance(d)+')':''}`; });
+      return `🛵 <b>${mes.length} mission${mes.length>1?'s':''} en cours</b>, ${dispo.length} disponible${dispo.length>1?'s':''}.${listeIA(lignes)}${boutonIA('Ouvrir les missions','mission')}`;
+    }
+    if(/revenu|gain|argent/.test(t)){ allerA('revenus'); return "💰 J'ouvre vos revenus."; }
+  }
+
+  // --- Client : suivi des livraisons ---
+  if(role==='client' && /(livraison|commande|suivre|suivi)/.test(t) && !canalDemande(t)){
+    const livs = (await fetchLivraisonsAll()).filter(l => l.clientUserId===currentUserId && l.status!=='livree').sort((a,b)=>b.createdAt-a.createdAt);
+    if(!livs.length) return `🛵 Aucune livraison en cours.${boutonIA('Ouvrir mes livraisons','delivery')}`;
+    const lignes = livs.map(l => {
+      let etat = l.status==='en_cours' ? `en route avec ${esc(l.livreurNom||'un livreur')}` : "en attente d'un livreur";
+      if(l.status==='en_cours' && l.livreurLat!=null && l.clientLat!=null){ etat += ` · à ${formatDistance(distanceKm(l.clientLat,l.clientLng,l.livreurLat,l.livreurLng))}`; }
+      return `<b>${esc(l.produit)}</b> — ${etat}`;
+    });
+    return `🛵 <b>${livs.length} livraison${livs.length>1?'s':''} en cours</b> :${listeIA(lignes)}${boutonIA('Ouvrir mes livraisons','delivery')}`;
+  }
+
+  // --- Navigation simple ---
+  const termeBrut = extraireTerme(t);
+  const canal = canalDemande(t);
+  const verbeRecherche = /(cherch|recherch|trouv|montre|affiche|y a t il|as tu)/.test(t);
+  if(!verbeRecherche || !termeBrut){
+    if(/accueil|\bhome\b/.test(t)){ allerA(role==='client'?'home':(role==='vendeur'?'dashboard':'rhome')); return "🏠 Retour à l'accueil."; }
+    if(/panier/.test(t) && role==='client'){ allerA('cart'); return "🛒 J'ouvre votre panier."; }
+    if(canal==='bazar' || /\bbazar\b/.test(t)){ allerA('bazar'); return "🛍️ J'ouvre le Bazar."; }
+    if(role==='vendeur'){
+      if(/tableau de bord|dashboard|statistique/.test(t)){ allerA('dashboard'); return "📊 J'ouvre votre tableau de bord."; }
+      if(/b2b|gros/.test(t)){ allerA('b2b'); return "🏢 J'ouvre le B2B."; }
+      if(/demande|non trouve|recherche/.test(t)){ allerA('demandesFeed'); return "🔎 J'ouvre les demandes non satisfaites."; }
+      if(/stock|produit/.test(t)){ allerA('produits'); return "📦 J'ouvre votre catalogue et votre stock."; }
+    }
+  }
+
+  // --- Recherche (tous les profils, B2C / Bazar / B2B) ---
+  const terme = termeBrut || t;
+  if(canal==='bazar'){
+    const res = await chercherBazar(terme);
+    if(!res.length) return `Rien trouvé pour « ${esc(terme)} » dans le Bazar. Dites « publie ${esc(terme)} à [prix] dans le Bazar » pour le publier.`;
+    return `🛍️ <b>${res.length} annonce${res.length>1?'s':''}</b> dans le Bazar :${listeIA(res.slice(0,6).map(b=>`<b>${esc(b.titre)}</b> — ${esc(b.auteur)} (${esc(b.zone)}) — ${b.type==='donner'?'gratuit':(b.prix>0?money(b.prix)+' F':'prix à définir')}`))}${boutonIA('Ouvrir le Bazar','bazar')}`;
+  }
+  if(canal==='b2b'){
+    if(role!=='vendeur') return "Le B2B est réservé aux vendeurs. Je peux chercher dans la boutique B2C ou dans le Bazar.";
+    const res = await chercherB2BIA(terme);
+    if(!res.length) return `Aucune offre de gros pour « ${esc(terme)} ». Ouvrez le B2B pour envoyer une demande aux vendeurs.${boutonIA('Ouvrir le B2B','b2b')}`;
+    return `🏢 <b>${res.length} offre${res.length>1?'s':''} de gros</b> :${listeIA(res.slice(0,6).map(b=>`<b>${esc(b.produit)}</b> — ${esc(b.vendeur_nom)} (${esc(b.zone)}) — ${money(b.prix_unitaire)} F/unité, min. ${b.quantite_min}`))}${boutonIA('Ouvrir le B2B','b2b')}`;
+  }
+  const res = await chercherB2C(terme);
+  if(res.length){
+    const aff = res.slice(0,5).map(r => `<b>${esc(r.c.produit)}</b> — ${esc(r.c.vendeurNom)} (${esc(r.c.zone)}) — ${displayPrice(r.c.prix, r.c.prixDevise)}`);
+    return `🏪 <b>${res.length} offre${res.length>1?'s':''}</b> en B2C, la moins chère en premier :${listeIA(aff)}${role==='client' ? `<div style="margin-top:6px;"><button type="button" onclick="fermerIA();app.tab='search';renderApp();setTimeout(()=>runSearch('${esc(terme).replace(/'/g,'')}'),150)" style="background:#1E3A5F;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;">Voir et acheter</button></div>` : ''}`;
+  }
+  if(role==='client'){
+    setTimeout(() => { fermerIA(); sendRequest(terme); }, 1300);
+    return `Personne ne propose « ${esc(terme)} » pour l'instant. J'envoie une vraie demande aux vendeurs (One Seek AI).`;
+  }
+  return `Aucun résultat pour « ${esc(terme)} » dans la boutique B2C. Essayez « cherche ${esc(terme)} dans le Bazar ».`;
+}
+
 async function sendAIMessage(){
   const input = document.getElementById('aiInput');
   const q = input.value.trim();
   if(!q) return;
   addAIMessage(esc(q), 'user');
   input.value = '';
-
-  const catalogue = await fetchCatalogueAll();
-  const matches = catalogue.filter(c => c.produit.toLowerCase().includes(q.toLowerCase()) && c.stock > 0);
-
-  if(matches.length){
-    const best = matches.sort((a,b) => Number(a.prix)-Number(b.prix))[0];
-    addAIMessage(`J'ai trouvé <b>${esc(best.produit)}</b> chez ${esc(best.vendeurNom)} (${esc(best.zone)}) à <b>${money(best.prix)} F</b>. J'ouvre la recherche pour vous.`, 'bot');
-    setTimeout(() => {
-      document.getElementById('aiPanel').style.display = 'none';
-      if(app.role === 'client'){ app.tab = 'search'; renderApp(); setTimeout(() => runSearch(q), 150); }
-    }, 1000);
-  } else if(app.role === 'client'){
-    addAIMessage(`Personne ne propose « ${esc(q)} » pour l'instant près de vous. J'envoie une demande réelle aux vendeurs de votre zone via One Seek AI.`, 'bot');
-    setTimeout(() => { document.getElementById('aiPanel').style.display = 'none'; sendRequest(q); }, 1200);
-  } else {
-    addAIMessage(`Aucun résultat pour « ${esc(q)} » dans le catalogue actuel.`, 'bot');
-  }
+  let reponse = null;
+  try{ reponse = await moteurIA(q); }
+  catch(e){ console.error(e); reponse = "Désolé, une erreur est survenue pendant l'exécution. Réessayez."; }
+  addAIMessage(reponse || "Je n'ai pas compris cette demande. Appuyez sur ☰ pour voir tout ce que je sais faire.", 'bot');
 }
 
 initAIAssistant();
