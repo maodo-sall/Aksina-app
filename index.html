@@ -494,6 +494,7 @@ function setupRealtime(){
 
 /* ================= BOOT ================= */
 async function boot(){
+  sbClient.auth.onAuthStateChange((event) => { if(event === 'PASSWORD_RECOVERY') setTimeout(renderNewPasswordForm, 60); });
   setupRealtime();
   const hasSession = await checkSession();
   if(!hasSession){ renderAuthChoice(); return; }
@@ -553,6 +554,16 @@ function renderAuthChoice(){
   document.getElementById('goLogin').addEventListener('click', renderLoginForm);
 }
 
+function messageAuth(error){
+  const m = ((error && error.message) || '').toLowerCase();
+  if(m.includes('invalid login credentials')) return "Identifiants incorrects : vérifiez le numéro (ou l'email) et le mot de passe. Vous pouvez utiliser « Mot de passe oublié ? ».";
+  if(m.includes('email not confirmed')) return "Ce compte n'est pas encore confirmé. Utilisez « Mot de passe oublié ? » pour que l'équipe Aksina vous débloque.";
+  if(m.includes('already registered') || m.includes('already been registered')) return "Un compte existe déjà avec cet identifiant. Connectez-vous, ou utilisez « Mot de passe oublié ? ».";
+  if(m.includes('rate limit')) return "Trop de tentatives. Réessayez dans quelques minutes.";
+  if(m.includes('password')) return "Mot de passe invalide : 6 caractères minimum.";
+  return "Une erreur est survenue (" + ((error && error.message) || 'inconnue') + "). Réessayez dans un instant.";
+}
+
 function phoneToPseudoEmail(phone){
   const digits = phone.replace(/[^0-9]/g, '');
   return `${digits}@aksina-app.vercel.app`;
@@ -606,7 +617,11 @@ function renderSignupForm(){
     const email = mode === 'phone' ? phoneToPseudoEmail(raw) : raw;
     status.style.color = 'var(--muted)'; status.textContent = 'Création du compte…';
     const { data, error } = await sbClient.auth.signUp({ email, password });
-    if(error){ status.style.color = 'var(--red)'; status.textContent = `[${error.status||'?'}] ${error.message}`; console.error('Erreur signup:', error); return; }
+    if(error){ status.style.color = 'var(--red)'; status.textContent = messageAuth(error); console.error('Erreur signup:', error); return; }
+    if(data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0){
+      status.style.color = 'var(--red)'; status.textContent = "Un compte existe déjà avec cet identifiant. Connectez-vous, ou utilisez « Mot de passe oublié ? ».";
+      return;
+    }
     if(data.session){ currentUserId = data.session.user.id; currentUserEmail = data.session.user.email; await afterAuthProceed(); }
     else if(mode === 'phone'){ currentUserId = data.user.id; currentUserEmail = data.user.email; await afterAuthProceed(); }
     else { status.style.color = 'var(--green)'; status.textContent = '✅ Compte créé. Vérifiez votre email pour confirmer, puis connectez-vous.'; }
@@ -616,6 +631,12 @@ function renderSignupForm(){
 function renderLoginForm(){
   renderAuthFormShell('Connexion', 'Se connecter', false);
   const m = document.getElementById('main');
+  const lienOubli = document.createElement('button');
+  lienOubli.type = 'button'; lienOubli.id = 'forgotLink';
+  lienOubli.textContent = 'Mot de passe oublié ?';
+  lienOubli.style.cssText = 'width:100%;background:none;border:none;color:var(--orange);font-size:12.5px;font-weight:700;margin-top:12px;cursor:pointer;text-decoration:underline;';
+  document.getElementById('authSubmit').insertAdjacentElement('afterend', lienOubli);
+  lienOubli.addEventListener('click', renderForgotPasswordForm);
   document.getElementById('authSubmit').addEventListener('click', async () => {
     const raw = document.getElementById('authIdentifier').value.trim();
     const password = document.getElementById('authPassword').value;
@@ -625,10 +646,73 @@ function renderLoginForm(){
     const email = mode === 'phone' ? phoneToPseudoEmail(raw) : raw;
     status.style.color = 'var(--muted)'; status.textContent = 'Connexion…';
     const { data, error } = await sbClient.auth.signInWithPassword({ email, password });
-    if(error){ status.style.color = 'var(--red)'; status.textContent = `[${error.status||'?'}] ${error.message}`; console.error('Erreur login:', error); return; }
+    if(error){ status.style.color = 'var(--red)'; status.textContent = messageAuth(error); console.error('Erreur login:', error); return; }
     currentUserId = data.session.user.id;
     currentUserEmail = data.session.user.email;
     await afterAuthProceed();
+  });
+}
+
+function renderForgotPasswordForm(){
+  renderAuthFormShell('Mot de passe oublié', 'Envoyer la demande', false);
+  const m = document.getElementById('main');
+  document.getElementById('authPassword').closest('.field').remove();
+  const b = document.getElementById('authBack'); const nb = b.cloneNode(true); b.replaceWith(nb);
+  nb.addEventListener('click', renderLoginForm);
+  const intro = document.createElement('div');
+  intro.style.cssText = 'font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.5;';
+  intro.textContent = "Entrez le numéro ou l'email de votre compte. Avec un email, vous recevez un lien de réinitialisation. Avec un numéro, l'équipe Aksina réinitialise votre accès et vous recontacte.";
+  document.getElementById('authIdLabel').closest('.field').insertAdjacentElement('beforebegin', intro);
+  document.getElementById('authSubmit').addEventListener('click', async () => {
+    const raw = document.getElementById('authIdentifier').value.trim();
+    const status = document.getElementById('authStatus');
+    const mode = m.getAuthMode();
+    if(!raw){ status.style.color = 'var(--red)'; status.textContent = (mode==='phone' ? 'Entrez votre numéro avec indicatif.' : 'Entrez votre email.'); return; }
+    status.style.color = 'var(--muted)'; status.textContent = 'Envoi…';
+    let envoye = false;
+    if(mode === 'email'){
+      const { error } = await sbClient.auth.resetPasswordForEmail(raw, { redirectTo: location.origin });
+      envoye = !error;
+      if(error) console.error('Erreur reset email:', error);
+    }
+    if(!envoye){
+      const { error } = await sbClient.from('app_reset_requests').insert({ id:uid(), identifiant:raw });
+      if(error){ status.style.color = 'var(--red)'; status.textContent = "La demande n'a pas pu être envoyée. Réessayez dans un instant."; return; }
+      status.style.color = 'var(--green)';
+      status.textContent = "✅ Demande transmise à l'équipe Aksina. Votre accès sera réinitialisé et vous serez recontacté" + (mode==='phone' ? ' sur ce numéro.' : ' à cet email.');
+    } else {
+      status.style.color = 'var(--green)';
+      status.textContent = "📧 Si un compte existe avec cet email, un lien de réinitialisation vient d'être envoyé. Pensez à vérifier les courriers indésirables.";
+    }
+  });
+}
+
+function renderNewPasswordForm(){
+  document.getElementById('hdr').innerHTML = '';
+  document.getElementById('bnav').style.display = 'none';
+  const m = document.getElementById('main');
+  m.style.padding = '0';
+  m.innerHTML = `
+    <div class="onb-form">
+      <div class="onb-hero"><div class="oi">🔑</div><div class="ot">Nouveau mot de passe</div></div>
+      <div class="onb-body">
+        <div class="field"><label>Nouveau mot de passe</label><input id="npw1" type="password" placeholder="6 caractères minimum" autocomplete="new-password"></div>
+        <div class="field"><label>Confirmez-le</label><input id="npw2" type="password" autocomplete="new-password"></div>
+        <div id="npwStatus" style="font-size:11px;color:var(--red);margin-bottom:10px;min-height:14px;"></div>
+        <button class="btn-primary" id="npwSave">Enregistrer</button>
+      </div>
+    </div>`;
+  document.getElementById('npwSave').addEventListener('click', async () => {
+    const a = document.getElementById('npw1').value, b = document.getElementById('npw2').value;
+    const st = document.getElementById('npwStatus');
+    if(a.length < 6){ st.textContent = '6 caractères minimum.'; return; }
+    if(a !== b){ st.textContent = 'Les deux mots de passe ne correspondent pas.'; return; }
+    const { error } = await sbClient.auth.updateUser({ password: a });
+    if(error){ st.textContent = messageAuth(error); return; }
+    st.style.color = 'var(--green)'; st.textContent = '✅ Mot de passe changé.';
+    const { data } = await sbClient.auth.getSession();
+    if(data && data.session){ currentUserId = data.session.user.id; currentUserEmail = data.session.user.email; }
+    setTimeout(() => { history.replaceState(null, '', location.pathname); afterAuthProceed(); }, 900);
   });
 }
 
