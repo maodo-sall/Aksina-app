@@ -209,6 +209,9 @@
 /* ================= SUPABASE ================= */
 const SUPABASE_URL = 'https://yoqxqdrffihtampxrmqc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_oiaGH8-CzwO6WCAc7gP4zA_YXW0qs_G';
+// Lu AVANT que la bibliothèque ne nettoie l'adresse : lien « mot de passe oublié » ou lien expiré
+const LIEN_RECUPERATION = /type=recovery/.test(location.hash);
+const LIEN_ERREUR = /error_code=/.test(location.hash) || /error=access_denied/.test(location.hash);
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let currentUserId = null;
@@ -497,7 +500,12 @@ async function boot(){
   sbClient.auth.onAuthStateChange((event) => { if(event === 'PASSWORD_RECOVERY') setTimeout(renderNewPasswordForm, 60); });
   setupRealtime();
   const hasSession = await checkSession();
-  if(!hasSession){ renderAuthChoice(); return; }
+  if(LIEN_RECUPERATION && hasSession){ renderNewPasswordForm(); return; }
+  if(!hasSession){
+    renderAuthChoice();
+    if(LIEN_ERREUR){ history.replaceState(null,'',location.pathname); setTimeout(() => alert("Ce lien a expiré ou a déjà été utilisé. Refaites « Mot de passe oublié ? » pour en recevoir un nouveau."), 400); }
+    return;
+  }
   await afterAuthProceed();
 }
 
