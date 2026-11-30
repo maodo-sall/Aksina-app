@@ -210,6 +210,8 @@
 const SUPABASE_URL = 'https://yoqxqdrffihtampxrmqc.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_oiaGH8-CzwO6WCAc7gP4zA_YXW0qs_G';
 // Lu AVANT que la bibliothèque ne nettoie l'adresse : lien « mot de passe oublié » ou lien expiré
+// Passer à true quand Supabase aura corrigé son service d'emails d'authentification (colonne expires_at manquante)
+const RESET_PAR_EMAIL_ACTIF = false;
 const LIEN_RECUPERATION = /type=recovery/.test(location.hash);
 const LIEN_ERREUR = /error_code=/.test(location.hash) || /error=access_denied/.test(location.hash);
 const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -669,7 +671,7 @@ function renderForgotPasswordForm(){
   nb.addEventListener('click', renderLoginForm);
   const intro = document.createElement('div');
   intro.style.cssText = 'font-size:11.5px;color:var(--muted);margin-bottom:12px;line-height:1.5;';
-  intro.textContent = "Entrez le numéro ou l'email de votre compte. Avec un email, vous recevez un lien de réinitialisation. Avec un numéro, l'équipe Aksina réinitialise votre accès et vous recontacte.";
+  intro.textContent = RESET_PAR_EMAIL_ACTIF ? "Entrez le numéro ou l'email de votre compte. Avec un email, vous recevez un lien de réinitialisation. Avec un numéro, l'équipe Aksina réinitialise votre accès et vous recontacte." : "Entrez le numéro ou l'email de votre compte. L'équipe Aksina réinitialise votre accès avec un mot de passe temporaire et vous recontacte.";
   document.getElementById('authIdLabel').closest('.field').insertAdjacentElement('beforebegin', intro);
   document.getElementById('authSubmit').addEventListener('click', async () => {
     const raw = document.getElementById('authIdentifier').value.trim();
@@ -678,7 +680,7 @@ function renderForgotPasswordForm(){
     if(!raw){ status.style.color = 'var(--red)'; status.textContent = (mode==='phone' ? 'Entrez votre numéro avec indicatif.' : 'Entrez votre email.'); return; }
     status.style.color = 'var(--muted)'; status.textContent = 'Envoi…';
     let envoye = false;
-    if(mode === 'email'){
+    if(mode === 'email' && RESET_PAR_EMAIL_ACTIF){
       const { error } = await sbClient.auth.resetPasswordForEmail(raw, { redirectTo: location.origin });
       envoye = !error;
       if(error) console.error('Erreur reset email:', error);
