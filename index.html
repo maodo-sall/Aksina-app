@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Aksina</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Inter:wght@400;500;600;700;800&display=swap');
@@ -16,7 +16,7 @@
   #universAksina{position:fixed;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse at 30% 20%,#1a2f52,#0d1420 60%);pointer-events:none;}
   #universAksina .orb{position:absolute;border-radius:50%;filter:blur(40px);opacity:.35;animation:universDrift 22s ease-in-out infinite;}
   @keyframes universDrift{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(20px,-30px) scale(1.15);}}
-  .app{width:100%;max-width:430px;min-height:100vh;background:rgba(247,248,250,.86);backdrop-filter:blur(2px);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.4);position:relative;z-index:1;}
+  .app{width:100%;max-width:430px;height:100vh;height:100dvh;overflow:hidden;background:rgba(247,248,250,.86);backdrop-filter:blur(2px);display:flex;flex-direction:column;box-shadow:0 0 60px rgba(0,0,0,.4);position:relative;z-index:1;}
   .page-bg{background:transparent !important;}
 
   @keyframes gpulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.5;transform:scale(.8);}}
@@ -68,7 +68,7 @@
 
   /* HEADER */
   .hdr{background:linear-gradient(135deg,var(--navy),var(--blue));padding:16px 18px 14px;color:#fff;flex-shrink:0;position:relative;overflow:hidden;}
-  .hdr::before{content:'';position:absolute;top:-40px;right:-40px;width:140px;height:140px;background:radial-gradient(circle,rgba(232,67,26,.35),transparent 70%);}
+  .hdr::before{display:none;}
   .hdr-row{display:flex;justify-content:space-between;align-items:center;position:relative;}
   .logo{font-family:'Playfair Display',serif;font-weight:900;font-size:21px;}
   .role-badge{font-size:10.5px;background:rgba(255,255,255,.15);padding:5px 12px;border-radius:20px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.15);}
@@ -77,7 +77,7 @@
   .geo-txt{font-size:11px;font-weight:700;color:#BBF7D0;}
   .geo-sub{font-size:10px;color:rgba(255,255,255,.5);}
 
-  .main{flex:1;overflow-y:auto;padding:16px 16px 92px;}
+  .main{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px 16px 96px;}
 
   /* GENERIC CARDS */
   .sbar{display:flex;gap:8px;margin-bottom:6px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 4px 14px rgba(15,23,32,.06);border:1px solid var(--border);}
@@ -166,11 +166,54 @@
   .b2b-box p{font-size:12.5px;color:var(--muted);line-height:1.7;max-width:280px;margin:0 auto;}
 
   /* NAV */
-  .bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid var(--border);display:flex;padding:8px 0 10px;box-shadow:0 -6px 20px rgba(15,23,32,.06);}
+  .bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:#fff;border-top:1px solid var(--border);display:flex;padding:8px 0 max(10px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(15,23,32,.08);z-index:60;}
   .bi{flex:1;text-align:center;padding:5px 0;font-size:9.5px;color:var(--muted);cursor:pointer;font-weight:700;}
   .bi .bic{font-size:19px;display:block;margin-bottom:3px;position:relative;}
   .bi.on{color:var(--orange);}
   .navbadge{position:absolute;top:-4px;right:calc(50% - 16px);background:var(--red);color:#fff;font-size:8px;font-weight:800;width:15px;height:15px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+  /* ===== REFONTE VISUELLE (Alibaba / Amazon) ===== */
+  :root{--page:#F4F6F9;--card-shadow:0 4px 16px rgba(15,23,32,.07);}
+  #hdr:empty{display:none;padding:0;}
+  .hdr{overflow:visible !important;}
+  #topCanvas{margin:2px;}
+  .hdr{padding-top:max(14px,env(safe-area-inset-top)) !important;background:linear-gradient(135deg,#14284A,#1E3A5F 55%,#2563EB) !important;}
+  .bi{position:relative;transition:color .15s;}
+  .bi .bic{display:inline-flex;align-items:center;justify-content:center;width:46px;height:28px;border-radius:14px;margin-bottom:2px;transition:background .15s;}
+  .bi.on .bic{background:rgba(232,67,26,.12);}
+  /* Barre de recherche façon Alibaba */
+  .abar{display:flex;align-items:center;gap:4px;background:#fff;border:2px solid var(--orange);border-radius:999px;padding:3px 3px 3px 4px;box-shadow:0 6px 18px rgba(232,67,26,.18);}
+  .abar-img{display:flex;align-items:center;gap:5px;background:#FFF1EA;border:none;border-radius:999px;padding:8px 11px;font-weight:800;font-size:12px;color:var(--orange);cursor:pointer;flex-shrink:0;font-family:inherit;}
+  .abar input{flex:1;min-width:0;border:none;outline:none;font-size:14px;font-family:inherit;background:transparent;padding:8px 4px;}
+  .abar-mic{width:34px;height:34px;flex-shrink:0;border-radius:50%;background:transparent;border:none;font-size:17px;cursor:pointer;}
+  .abar-go{width:48px;height:36px;flex-shrink:0;border-radius:999px;background:linear-gradient(135deg,var(--orange),var(--orange2));border:none;color:#fff;font-size:16px;cursor:pointer;}
+  .sticky-search{position:sticky;top:-14px;z-index:20;margin:-14px -16px 12px;padding:12px 16px 10px;background:linear-gradient(#F4F6F9 80%,rgba(244,246,249,0));}
+  /* Puces de filtre */
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0;background:#fff;border:1.5px solid var(--border);border-radius:999px;padding:8px 14px;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;font-family:inherit;}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff;}
+  /* Tuiles d'accès rapide */
+  .quick{display:flex;gap:9px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none;}
+  .quick::-webkit-scrollbar{display:none;}
+  .qtile{flex-shrink:0;display:flex;align-items:center;gap:9px;background:#fff;border-radius:14px;padding:11px 14px;box-shadow:var(--card-shadow);cursor:pointer;min-width:150px;}
+  .qtile .qi{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#FFE4D6,#FFD0B5);display:flex;align-items:center;justify-content:center;font-size:17px;}
+  .qtile .qt{font-size:12px;font-weight:800;line-height:1.25;}
+  /* Cartes produit */
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .pc2{background:#fff;border-radius:16px;overflow:hidden;box-shadow:var(--card-shadow);cursor:pointer;display:flex;flex-direction:column;}
+  .pc2-img{position:relative;background:var(--page);}
+  .pbadge{position:absolute;bottom:7px;font-size:9.5px;font-weight:800;padding:3px 8px;border-radius:999px;backdrop-filter:blur(4px);}
+  .pb-l{left:7px;background:rgba(16,185,129,.92);color:#fff;}
+  .pb-r{right:7px;background:rgba(15,23,32,.65);color:#fff;}
+  .pc2-body{padding:10px 11px 12px;}
+  .pc2-name{font-size:12.5px;font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px;}
+  .pc2-price{font-size:15px;font-weight:900;color:var(--orange);margin-top:5px;}
+  .pc2-meta{font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pc2-ship{font-size:10px;color:var(--green);font-weight:700;margin-top:4px;}
+  .pcard{border-radius:18px !important;box-shadow:var(--card-shadow) !important;border:1px solid var(--border) !important;}
+  .pcard.best{border:2px solid var(--orange) !important;}
+  .home-hero{background:linear-gradient(135deg,#1E3A5F,#2563EB) !important;border-radius:18px !important;}
 </style>
 </head>
 <body>
@@ -874,7 +917,7 @@ function runAutoGeo(manual){
 
 /* ================= HEADER ================= */
 async function renderHeader(){
-  document.getElementById('main').style.padding = '112px 16px 92px';
+  document.getElementById('main').style.padding = '14px 16px 96px';
   const h = document.getElementById('hdr');
   h.className = 'hdr';
   h.style.paddingBottom = '10px';
@@ -882,7 +925,7 @@ async function renderHeader(){
   const searchLabel = app.role==='client' ? 'Rechercher un produit...' : (app.role==='vendeur' ? 'Rechercher dans mes produits...' : 'Rechercher une mission...');
 
   h.innerHTML = `
-    <div style="display:grid;grid-template-columns:56px 1fr 60px;grid-template-rows:auto auto;gap:6px;align-items:stretch;">
+    <div style="display:grid;grid-template-columns:58px minmax(0,1fr) 68px;grid-template-rows:auto auto;gap:6px;align-items:stretch;">
       <div id="topAksina" style="grid-column:1;grid-row:1;background:rgba(255,255,255,.1);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;font-weight:800;color:var(--gold);">Aksina</div>
       <div id="topCanvas" style="grid-column:2;grid-row:1 / span 2;border-radius:13px;cursor:pointer;">
         <div id="topCanvasInner" class="live-ring-inner" style="background:rgba(245,158,11,.18);border-radius:10px;padding:8px 10px;height:100%;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;gap:7px;">
@@ -980,7 +1023,7 @@ let folderState = { items:[], backTab:'', sort:'date' };
 function renderFolderScreen(title, items, backTab){
   folderState = { items, backTab, sort:'date' };
   const m = document.getElementById('main');
-  m.style.padding = '54px 16px 30px';
+  m.style.padding = '54px 16px 30px'; document.getElementById('hdr').innerHTML = '';
   m.innerHTML = `
     <div style="position:fixed;top:0;left:0;right:0;max-width:430px;margin:0 auto;background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;z-index:20;">
       <button id="folderBack" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:18px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;">← Retour</button>
@@ -1075,7 +1118,7 @@ function renderDetailModal(title, fields){
 
 async function renderNotificationsScreen(){
   const m = document.getElementById('main');
-  m.style.padding = '54px 16px 30px';
+  m.style.padding = '54px 16px 30px'; document.getElementById('hdr').innerHTML = '';
   m.innerHTML = `
     <div style="position:fixed;top:0;left:0;right:0;max-width:430px;margin:0 auto;background:var(--navy);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:12px;z-index:20;">
       <button id="notifBack" style="background:rgba(255,255,255,.15);border:none;color:#fff;border-radius:18px;padding:7px 14px;font-size:12px;font-weight:700;cursor:pointer;">← Retour</button>
@@ -1259,38 +1302,22 @@ async function activateRole(role){
 function renderNav(){
   const n = document.getElementById('bnav');
   n.style.display = 'flex';
+  const item = (tab, icon, label) => `<div class="bi ${app.tab===tab?'on':''}" data-tab="${tab}"><span class="bic">${icon}</span>${label}</div>`;
   if(app.role === 'client'){
-    n.innerHTML = `
-      <div class="bi ${app.tab==='home'?'on':''}" data-tab="home"><span class="bic">🏠</span>${t('accueil')}</div>
-      <div class="bi ${app.tab==='search'?'on':''}" data-tab="search"><span class="bic">🔍</span>${t('recherche')}</div>
-      <div class="bi ${app.tab==='bazar'?'on':''}" data-tab="bazar"><span class="bic">🛍️</span>${t('bazar')}</div>
-      <div class="bi ${app.tab==='delivery'?'on':''}" data-tab="delivery"><span class="bic">🛵</span>${t('livraison')}</div>`;
+    n.innerHTML = item('home','🏠',t('accueil')) + item('bazar','🛍️',t('bazar')) + item('delivery','🛵',t('livraison'));
   } else if(app.role === 'vendeur'){
-    n.innerHTML = `
-      <div class="bi ${app.tab==='dashboard'?'on':''}" data-tab="dashboard"><span class="bic">📊</span>${t('dashboard')}</div>
-      <div class="bi ${app.tab==='commandes'?'on':''}" data-tab="commandes"><span class="bic">📦</span>${t('commandes')}</div>
-      <div class="bi ${app.tab==='produits'?'on':''}" data-tab="produits"><span class="bic">➕</span>${t('produits')}</div>
-      <div class="bi ${app.tab==='b2b'?'on':''}" data-tab="b2b"><span class="bic">🏢</span>${t('b2b')}</div>
-      <div class="bi" id="navCourses"><span class="bic">🛒</span>Courses</div>`;
+    n.innerHTML = item('dashboard','📊',t('dashboard')) + item('produits','➕',t('produits')) + item('b2b','🏢',t('b2b'));
   } else {
-    n.innerHTML = `
-      <div class="bi ${app.tab==='rhome'?'on':''}" data-tab="rhome"><span class="bic">🏠</span>${t('accueil')}</div>
-      <div class="bi ${app.tab==='mission'?'on':''}" data-tab="mission"><span class="bic">📦</span>${t('mission')}</div>
-      <div class="bi ${app.tab==='revenus'?'on':''}" data-tab="revenus"><span class="bic">💰</span>${t('revenus')}</div>
-      <div class="bi" id="navCoursesLivreur"><span class="bic">🛒</span>Courses</div>`;
+    n.innerHTML = item('rhome','🏠',t('accueil')) + item('mission','📦',t('mission')) + item('revenus','💰',t('revenus'));
   }
   n.querySelectorAll('.bi[data-tab]').forEach(el => el.addEventListener('click', () => { app.tab = el.getAttribute('data-tab'); renderApp(); }));
-  const nc = document.getElementById('navCourses');
-  if(nc) nc.addEventListener('click', switchToClientQuick);
-  const ncl = document.getElementById('navCoursesLivreur');
-  if(ncl) ncl.addEventListener('click', switchToClientQuick);
 }
 
 function renderApp(){
   document.getElementById('aiFloatBtn').style.display = 'flex';
   renderHeader(); renderNav();
   if(app.tab==='home') renderHomeTab();
-  else if(app.tab==='search') renderSearchTab();
+  else if(app.tab==='search'){ const q0 = app.pendingQuery; app.pendingQuery = null; renderSearchTab(q0); }
   else if(app.tab==='cart') renderCartTab();
   else if(app.tab==='delivery') renderClientDeliveryTab();
   else if(app.tab==='profile') renderProfileTab();
@@ -1308,7 +1335,7 @@ function renderApp(){
 /* ================= VENDEUR — FIL DES DEMANDES NON SATISFAITES (défilement vertical) ================= */
 async function renderDemandesFeedTab(){
   const m = document.getElementById('main');
-  m.style.padding = '54px 0 30px';
+  m.style.padding = '54px 0 30px'; document.getElementById('hdr').innerHTML = '';
   m.innerHTML = `<div class="empty" style="padding:60px 20px;">Chargement…</div>`;
   const sol = await fetchSolicitationsAll();
   const actives = sol.filter(s => s.status==='en_attente' || s.status==='elargie_monde');
@@ -1565,47 +1592,88 @@ async function renderBazarEditScreen(b){
 }
 
 /* ================= CLIENT — ACCUEIL ================= */
+const DEGRADES_VISUEL = [['#FF9A5A','#E8431A'],['#60A5FA','#2563EB'],['#34D399','#059669'],['#F472B6','#DB2777'],['#A78BFA','#7C3AED'],['#FBBF24','#D97706']];
+function visuelProduit(nom, plein){
+  let h = 0; for(const ch of (nom||'?')) h = (h*31 + ch.charCodeAt(0)) % 997;
+  const d = DEGRADES_VISUEL[h % DEGRADES_VISUEL.length];
+  return `<div style="width:100%;${plein?'aspect-ratio:1;':'height:100%;'}background:linear-gradient(135deg,${d[0]},${d[1]});display:flex;align-items:center;justify-content:center;color:#fff;font-weight:900;font-family:'Playfair Display',serif;font-size:${plein?'46px':'22px'};">${esc((nom||'?').trim().charAt(0).toUpperCase())}</div>`;
+}
+function vignette(c, px){
+  const src = c.photoUrl || (c.photos && c.photos[0]);
+  return src
+    ? `<img loading="lazy" src="${src}" style="width:${px}px;height:${px}px;border-radius:12px;object-fit:cover;flex-shrink:0;margin-right:10px;">`
+    : `<div style="width:${px}px;height:${px}px;border-radius:12px;overflow:hidden;flex-shrink:0;margin-right:10px;">${visuelProduit(c.produit,false)}</div>`;
+}
+function carteProduit(c, i){
+  const same = c.zone.toLowerCase()===app.profile.zone.toLowerCase();
+  const src = c.photoUrl || (c.photos && c.photos[0]);
+  const img = src ? `<img loading="lazy" src="${src}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;">` : visuelProduit(c.produit, true);
+  const nb = c.photos && c.photos.length > 1 ? `<span class="pbadge pb-r">📷 ${c.photos.length}</span>` : '';
+  return `
+    <div class="pc2 fadeUp home-product-card" data-id="${c.id}" style="animation-delay:${Math.min(i,10)*.04}s;">
+      <div class="pc2-img">${img}${same ? '<span class="pbadge pb-l">📍 Votre zone</span>' : ''}${nb}</div>
+      <div class="pc2-body">
+        <div class="pc2-name">${esc(c.produit)}</div>
+        <div class="pc2-price">${displayPrice(c.prix, c.prixDevise)}</div>
+        <div class="pc2-meta">${esc(c.vendeurNom)} · ${esc(c.zone)}</div>
+        <div class="pc2-ship">🛵 Livraison dès ${displayPrice(same?300:900,'XOF')}</div>
+      </div>
+    </div>`;
+}
+function lancerRechercheDepuisAccueil(){
+  const v = document.getElementById('homeSearch').value.trim();
+  if(!v){ if(pendingSearchAttachment) alert("Ajoutez quelques mots pour décrire ce que vous cherchez : la photo sera jointe à la demande."); return; }
+  app.pendingQuery = v; transfererPiece = true; app.tab = 'search'; renderApp();
+}
+
 async function renderHomeTab(){
   const m = document.getElementById('main');
   m.innerHTML = `<div class="empty">Chargement…</div>`;
   const catalogue = await fetchCatalogueAll();
   const disponibles = catalogue.filter(c => c.stock > 0 && (c.moderationStatus!=='rejete' || c.vendeurUserId===currentUserId));
-  const local = disponibles.filter(c => c.zone.toLowerCase()===app.profile.zone.toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt);
-  const autres = disponibles.filter(c => c.zone.toLowerCase()!==app.profile.zone.toLowerCase()).sort((a,b)=>b.createdAt-a.createdAt);
-  const affiches = [...local, ...autres].slice(0,12);
+  const zoneMoi = app.profile.zone.toLowerCase();
+  const filtres = {
+    tous:    () => [...disponibles.filter(c=>c.zone.toLowerCase()===zoneMoi), ...disponibles.filter(c=>c.zone.toLowerCase()!==zoneMoi)].sort((a,b)=>(b.zone.toLowerCase()===zoneMoi)-(a.zone.toLowerCase()===zoneMoi) || b.createdAt-a.createdAt),
+    proche:  () => disponibles.filter(c=>c.zone.toLowerCase()===zoneMoi).sort((a,b)=>b.createdAt-a.createdAt),
+    nouveau: () => disponibles.filter(c=>Date.now()-c.createdAt < 7*86400000).sort((a,b)=>b.createdAt-a.createdAt),
+    prix:    () => [...disponibles].sort((a,b)=>convertirVersXOF(a.prix,a.prixDevise)-convertirVersXOF(b.prix,b.prixDevise)),
+  };
+  const vides = { proche:"Aucun produit dans votre zone pour l'instant.", nouveau:"Aucune nouveauté cette semaine.", tous:"Aucun produit enregistré pour l'instant.", prix:"Aucun produit enregistré pour l'instant." };
 
-  let html = `
-    <div class="home-hero fadeUp">
-      <div class="ht">Bonjour ${esc(app.profile.nom.split(' ')[0])} 👋</div>
-      <div class="hs">Aksina surveille votre zone (${esc(app.profile.zone)}) pour vous trouver la meilleure offre, où qu'elle soit.</div>
-    </div>`;
-  html += `
-    <div class="sec-lbl" style="margin-top:16px;">Disponible près de vous</div>`;
-  if(!affiches.length){
-    html += `<div class="empty fadeUp"><span class="eic">🛍️</span>Aucun produit enregistré pour l'instant.<br>Utilisez la recherche pour lancer une demande.</div>`;
-  } else {
-    html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">`;
-    affiches.forEach((c,i) => {
-      const sameZone = c.zone.toLowerCase()===app.profile.zone.toLowerCase();
-      html += `
-        <div class="home-product-card fadeUp" data-id="${c.id}" style="animation-delay:${i*.04}s;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 3px 12px rgba(15,23,32,.06);cursor:pointer;">
-          ${c.photoUrl ? `<img src="${c.photoUrl}" style="width:100%;aspect-ratio:1;object-fit:cover;display:block;">` : `<div style="width:100%;aspect-ratio:1;background:linear-gradient(135deg,var(--page),#eef1f4);display:flex;align-items:center;justify-content:center;font-size:30px;">📦</div>`}
-          <div style="padding:9px 10px;">
-            <div style="font-size:12px;font-weight:700;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.produit)}</div>
-            <div style="font-size:13px;font-weight:900;color:var(--orange);margin-top:3px;">${displayPrice(c.prix, c.prixDevise)}</div>
-            <div style="font-size:9.5px;color:var(--muted);margin-top:2px;">📍 ${esc(c.zone)}${sameZone?' · votre zone':''}</div>
-          </div>
-        </div>`;
-    });
-    html += `</div>`;
-  }
-  m.innerHTML = html;
-  m.querySelectorAll('.home-product-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const c = affiches.find(x => x.id === card.getAttribute('data-id'));
+  m.innerHTML = `
+    <div class="sticky-search">${renderSmartSearchBar('homeSearch', 'Que cherchez-vous ?', false)}</div>
+    <div class="quick">
+      <div class="qtile" id="qBazar"><div class="qi">🛍️</div><div class="qt">Bazar<br><span style="font-weight:600;color:var(--muted);font-size:10px;">Vendre · Échanger · Donner</span></div></div>
+      <div class="qtile" id="qSeek"><div class="qi">🔎</div><div class="qt">Produit introuvable ?<br><span style="font-weight:600;color:var(--muted);font-size:10px;">One Seek AI le cherche pour vous</span></div></div>
+      <div class="qtile" id="qLiv"><div class="qi">🛵</div><div class="qt">Mes livraisons<br><span style="font-weight:600;color:var(--muted);font-size:10px;">Suivi en direct</span></div></div>
+    </div>
+    <div class="chips" id="homeChips">
+      <button class="chip on" data-f="tous">Tous</button>
+      <button class="chip" data-f="proche">📍 Près de vous</button>
+      <button class="chip" data-f="nouveau">🆕 Nouveautés</button>
+      <button class="chip" data-f="prix">💰 Moins chers</button>
+    </div>
+    <div id="homeGrid"></div>`;
+  wireSmartSearchBar('homeSearch', lancerRechercheDepuisAccueil);
+  document.getElementById('qBazar').addEventListener('click', () => { app.tab='bazar'; renderApp(); });
+  document.getElementById('qLiv').addEventListener('click', () => { app.tab='delivery'; renderApp(); });
+  document.getElementById('qSeek').addEventListener('click', () => { const i = document.getElementById('homeSearch'); i.focus(); i.placeholder = 'Décrivez le produit introuvable…'; });
+
+  function afficher(f){
+    const liste = filtres[f]().slice(0, 24);
+    const grid = document.getElementById('homeGrid');
+    if(!liste.length){ grid.innerHTML = `<div class="empty fadeUp"><span class="eic">🛍️</span>${vides[f]}<br>Utilisez la recherche pour lancer une demande.</div>`; return; }
+    grid.innerHTML = `<div class="pgrid">${liste.map((c,i)=>carteProduit(c,i)).join('')}</div>`;
+    grid.querySelectorAll('.home-product-card').forEach(card => card.addEventListener('click', () => {
+      const c = liste.find(x => x.id === card.getAttribute('data-id'));
       if(c) renderProductDetail(c);
-    });
-  });
+    }));
+  }
+  document.querySelectorAll('#homeChips .chip').forEach(ch => ch.addEventListener('click', () => {
+    document.querySelectorAll('#homeChips .chip').forEach(x => x.classList.remove('on'));
+    ch.classList.add('on'); afficher(ch.getAttribute('data-f'));
+  }));
+  afficher('tous');
 }
 
 function renderProductDetail(c){
@@ -1657,21 +1725,22 @@ let pendingSearchAttachment = null; // { file, kind: 'photo'|'fichier' }
 
 function renderSmartSearchBar(inputId, placeholder, allowFiles){
   return `
-    <div style="display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:5px 6px;">
-      <button id="${inputId}Plus" type="button" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--page);border:none;font-size:20px;font-weight:700;cursor:pointer;">+</button>
-      <input id="${inputId}" placeholder="${placeholder}" style="flex:1;min-width:0;border:none;outline:none;font-size:13.5px;font-family:inherit;background:transparent;">
-      <button id="${inputId}Mic" type="button" style="width:34px;height:34px;flex-shrink:0;border-radius:50%;background:var(--page);border:none;font-size:16px;cursor:pointer;">🎤</button>
+    <div class="abar">
+      <button id="${inputId}Plus" type="button" class="abar-img"><span style="font-size:15px;">📷</span> Image</button>
+      <input id="${inputId}" placeholder="${placeholder}" autocomplete="off" enterkeyhint="search">
+      <button id="${inputId}Mic" type="button" class="abar-mic">🎤</button>
+      <button id="${inputId}Go" type="button" class="abar-go">🔍</button>
     </div>
-    <div id="${inputId}AttachPreview" style="display:none;align-items:center;gap:8px;margin:8px 4px 0;font-size:11px;color:var(--muted);"></div>
+    <div id="${inputId}AttachPreview" style="display:none;align-items:center;gap:8px;margin:8px 8px 0;font-size:11px;color:var(--muted);"></div>
     <input type="file" id="${inputId}FileCam" accept="image/*" capture="environment" style="display:none;">
     <input type="file" id="${inputId}FileGal" accept="image/*" style="display:none;">
     ${allowFiles ? `<input type="file" id="${inputId}FileDoc" accept="image/*,application/pdf,.doc,.docx,.xls,.xlsx,.csv,.txt" style="display:none;">` : ''}
     <div id="${inputId}Menu" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:260;align-items:flex-end;justify-content:center;">
       <div style="background:#fff;border-radius:18px 18px 0 0;padding:6px 0 0;width:100%;max-width:430px;">
-        <button class="attach-opt" data-target="${inputId}FileCam" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;">📷  Caméra</button>
-        <button class="attach-opt" data-target="${inputId}FileGal" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">🖼️  Photos</button>
-        ${allowFiles ? `<button class="attach-opt" data-target="${inputId}FileDoc" type="button" style="width:100%;text-align:left;padding:15px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">📄  Fichiers</button>` : ''}
-        <button id="${inputId}MenuClose" type="button" style="width:100%;text-align:center;padding:15px 22px;border:none;background:none;font-size:13px;color:var(--red);font-weight:700;border-top:8px solid var(--page);">Annuler</button>
+        <button class="attach-opt" data-target="${inputId}FileCam" type="button" style="width:100%;text-align:left;padding:16px 22px;border:none;background:none;font-size:14px;font-weight:600;">📷  Caméra</button>
+        <button class="attach-opt" data-target="${inputId}FileGal" type="button" style="width:100%;text-align:left;padding:16px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">🖼️  Photos</button>
+        ${allowFiles ? `<button class="attach-opt" data-target="${inputId}FileDoc" type="button" style="width:100%;text-align:left;padding:16px 22px;border:none;background:none;font-size:14px;font-weight:600;border-top:1px solid var(--border);">📄  Fichiers</button>` : ''}
+        <button id="${inputId}MenuClose" type="button" style="width:100%;text-align:center;padding:16px 22px;border:none;background:none;font-size:13px;color:var(--red);font-weight:700;border-top:8px solid var(--page);">Annuler</button>
       </div>
     </div>`;
 }
@@ -1701,8 +1770,10 @@ function brancherMicro(inputId, micId, onTexte, lang){
   recognition.onerror = reset;
 }
 
+let transfererPiece = false;
 function wireSmartSearchBar(inputId, onSubmit){
-  pendingSearchAttachment = null;
+  if(!transfererPiece) pendingSearchAttachment = null;
+  transfererPiece = false;
   const menu = document.getElementById(inputId+'Menu');
   document.getElementById(inputId+'Plus').addEventListener('click', () => { menu.style.display = 'flex'; });
   document.getElementById(inputId+'MenuClose').addEventListener('click', () => { menu.style.display = 'none'; });
@@ -1711,21 +1782,28 @@ function wireSmartSearchBar(inputId, onSubmit){
     menu.style.display = 'none';
     document.getElementById(btn.getAttribute('data-target')).click();
   }));
+  function montrerPiece(){
+    const prev = document.getElementById(inputId+'AttachPreview');
+    if(!pendingSearchAttachment){ prev.style.display = 'none'; return; }
+    const f = pendingSearchAttachment.file;
+    const estImage = (f.type||'').startsWith('image/');
+    prev.style.display = 'flex';
+    prev.innerHTML = `${estImage ? `<img src="${URL.createObjectURL(f)}" style="width:36px;height:36px;border-radius:8px;object-fit:cover;">` : '📎'} <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(f.name || 'photo')}</span> <button id="${inputId}AttachRemove" type="button" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;font-weight:700;">retirer</button>`;
+    document.getElementById(inputId+'AttachRemove').addEventListener('click', () => { pendingSearchAttachment = null; montrerPiece(); });
+  }
   [inputId+'FileCam', inputId+'FileGal', inputId+'FileDoc'].forEach(fid => {
     const el = document.getElementById(fid);
     if(!el) return;
     el.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if(!file) return;
-      const estImage = (file.type||'').startsWith('image/');
-      pendingSearchAttachment = { file, kind: estImage ? 'photo' : 'fichier' };
-      const prev = document.getElementById(inputId+'AttachPreview');
-      prev.style.display = 'flex';
-      prev.innerHTML = `${estImage ? `<img src="${URL.createObjectURL(file)}" style="width:34px;height:34px;border-radius:7px;object-fit:cover;">` : '📎'} <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(file.name || 'photo')}</span> <button id="${inputId}AttachRemove" type="button" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:11px;font-weight:700;">retirer</button>`;
-      document.getElementById(inputId+'AttachRemove').addEventListener('click', () => { pendingSearchAttachment = null; prev.style.display = 'none'; el.value=''; });
+      pendingSearchAttachment = { file, kind: (file.type||'').startsWith('image/') ? 'photo' : 'fichier' };
+      montrerPiece();
     });
   });
+  montrerPiece();
   brancherMicro(inputId, inputId+'Mic', () => { if(onSubmit) onSubmit(); });
+  document.getElementById(inputId+'Go').addEventListener('click', () => { if(onSubmit) onSubmit(); });
   document.getElementById(inputId).addEventListener('keydown', e => { if(e.key==='Enter' && onSubmit) onSubmit(); });
 }
 
@@ -1733,8 +1811,8 @@ function wireSmartSearchBar(inputId, onSubmit){
 async function renderSearchTab(query){
   const m = document.getElementById('main');
   m.innerHTML = `
-    ${renderSmartSearchBar('searchInput', 'Que cherchez-vous ?', false)}
-    <div class="search-hint">📍 Résultats triés par proximité et coût total réel (produit + livraison)</div>
+    <div class="sticky-search">${renderSmartSearchBar('searchInput', 'Que cherchez-vous ?', false)}</div>
+    <div class="search-hint">📍 Résultats triés par coût total réel (produit + livraison)</div>
     <div id="searchResults"></div>`;
   wireSmartSearchBar('searchInput', () => runSearch());
   if(query){ document.getElementById('searchInput').value = query; runSearch(query); }
@@ -1760,13 +1838,14 @@ async function runSearch(forced){
     .sort((a,b)=>a.totalXOF-b.totalXOF);
 
   if(matches.length){
-    let html = `<div class="sec-lbl">🏆 Meilleures offres pour « ${esc(q)} »</div>`;
+    let html = `<div class="sec-lbl">🏆 ${matches.length} offre${matches.length>1?'s':''} pour « ${esc(q)} »</div>
+      <div class="chips" id="sortChips"><button class="chip on" data-sort="prix">💰 Meilleur prix</button><button class="chip" data-sort="proche">📍 Plus proche</button><button class="chip" data-sort="recent">🆕 Plus récent</button></div>`;
     matches.forEach((v,i) => {
       html += `
-        <div class="pcard ${i===0?'best':''} fadeUp" style="animation-delay:${i*.05}s;" data-vid="${v.id}">
+        <div class="pcard ${i===0?'best':''} fadeUp" style="animation-delay:${i*.05}s;" data-vid="${v.id}" data-total="${v.totalXOF}" data-same="${v.sameZone?1:0}" data-date="${v.createdAt}">
           <div class="pcard-top">
-            ${v.photoUrl ? `<img src="${v.photoUrl}" style="width:44px;height:44px;border-radius:10px;object-fit:cover;flex-shrink:0;margin-right:10px;">` : ''}
-            <div><div class="pcard-name">${i===0?'✅ ':''}${esc(v.vendeurNom)}</div><div class="pcard-meta"><span class="local-badge">📍 ${esc(v.zone)}${v.sameZone?' · votre zone':''}</span><span class="trust-badge">🔒 vérifié</span></div></div>
+            ${vignette(v, 60)}
+            <div style="flex:1;min-width:0;"><div style="font-size:12.5px;font-weight:800;margin-bottom:2px;">${esc(v.produit)}</div><div class="pcard-name">${i===0?'✅ ':''}${esc(v.vendeurNom)}</div><div class="pcard-meta"><span class="local-badge">📍 ${esc(v.zone)}${v.sameZone?' · votre zone':''}</span></div></div>
             <div class="pcard-price"><div class="total">${displayPrice(v.totalXOF, 'XOF')}</div><div class="detail">${displayPrice(v.prix, v.prixDevise)} + ${displayPrice(v.livraison,'XOF')} liv.</div></div>
           </div>
           ${i===0?'<div class="win-badge">🏆 Offre recommandée Aksina</div>':''}
@@ -1774,6 +1853,15 @@ async function runSearch(forced){
         </div>`;
     });
     r.innerHTML = html;
+    r.querySelectorAll('#sortChips .chip').forEach(ch => ch.addEventListener('click', () => {
+      r.querySelectorAll('#sortChips .chip').forEach(x => x.classList.remove('on')); ch.classList.add('on');
+      const mode = ch.getAttribute('data-sort');
+      const cartes = Array.from(r.querySelectorAll('.pcard[data-vid]'));
+      cartes.sort((a,b) => mode==='prix' ? a.dataset.total-b.dataset.total : (mode==='proche' ? (b.dataset.same-a.dataset.same) || (a.dataset.total-b.dataset.total) : b.dataset.date-a.dataset.date));
+      const cible = document.getElementById('sortChips');
+      cartes.forEach(c => cible.parentNode.appendChild(c));
+      r.querySelectorAll('.win-badge').forEach(b => b.style.display = mode==='prix' ? '' : 'none');
+    }));
     r.querySelectorAll('.add-cart-btn').forEach(btn => btn.addEventListener('click', (e) => { e.stopPropagation(); addToCart(btn); }));
     r.querySelectorAll('.pcard[data-vid]').forEach(card => {
       card.style.cursor = 'pointer';
@@ -2061,14 +2149,15 @@ async function renderProduitsTab(){
 
   let html = `
     <div class="sec-lbl">Ajouter un produit</div>
-    <div style="margin-bottom:8px;">
-      <div style="font-size:10.5px;color:var(--muted);margin-bottom:6px;">Jusqu'à 5 photos, pour montrer le produit sous plusieurs angles</div>
-      <div id="photoGalleryRow" style="display:flex;gap:7px;flex-wrap:wrap;">
-        <label for="newPhoto" id="photoAddSlot" style="width:52px;height:52px;border-radius:12px;border:1.5px dashed var(--border);background:var(--page);display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;flex-shrink:0;">📷</label>
-        <input type="file" id="newPhoto" accept="image/*" multiple style="display:none;">
-      </div>
+    <div class="abar">
+      <label for="newPhoto" class="abar-img"><span style="font-size:15px;">📷</span> Photos</label>
+      <input id="newProduit" placeholder="Nom du produit (ex. riz brisé)" autocomplete="off">
+      <button id="newProduitMic" type="button" class="abar-mic">🎤</button>
     </div>
-    <div class="add-form"><input id="newProduit" placeholder="Produit (ex. riz brisé)"><input id="newPrix" type="number" placeholder="Prix" style="max-width:75px;"><input id="newStock" type="number" placeholder="Stock" style="max-width:65px;"><button id="addProduitBtn">+</button></div>
+    <input type="file" id="newPhoto" accept="image/*" multiple style="display:none;">
+    <div id="photoGalleryRow" style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 4px 0;"><label id="photoAddSlot" style="display:none;"></label></div>
+    <div style="font-size:10.5px;color:var(--muted);margin:6px 8px 10px;">Jusqu'à 5 photos, sous plusieurs angles.</div>
+    <div class="add-form"><input id="newPrix" type="number" placeholder="Prix"><input id="newStock" type="number" placeholder="Stock"><button id="addProduitBtn">Publier</button></div>
     <div style="font-size:10px;color:var(--muted);margin:-8px 2px 14px;">Prix enregistré en ${DEVISE_PAR_PAYS[app.profile.pays]||'XOF'} — la monnaie de votre pays</div>`;
 
   if(enRupture.length){
@@ -2100,6 +2189,7 @@ async function renderProduitsTab(){
   }
   m.innerHTML = html;
 
+  brancherMicro('newProduit', 'newProduitMic');
   document.getElementById('newPhoto').addEventListener('change', (e) => {
     const files = Array.from(e.target.files).slice(0, 5 - pendingPhotoFiles.length);
     pendingPhotoFiles.push(...files);
@@ -2117,7 +2207,7 @@ async function renderProduitsTab(){
       thumb.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%;height:100%;object-fit:cover;"><button data-idx="${idx}" class="photo-remove" style="position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;border:none;font-size:11px;line-height:1;cursor:pointer;">×</button>`;
       row.insertBefore(thumb, addSlot);
     });
-    addSlot.style.display = pendingPhotoFiles.length >= 5 ? 'none' : 'flex';
+    addSlot.style.display = 'none';
     row.querySelectorAll('.photo-remove').forEach(btn => {
       btn.addEventListener('click', () => { pendingPhotoFiles.splice(Number(btn.getAttribute('data-idx')), 1); renderPhotoGalleryPreview(); });
     });
@@ -2935,17 +3025,17 @@ async function moteurIA(orig){
   if(canal==='bazar'){
     const res = await chercherBazar(terme);
     if(!res.length) return `Rien trouvé pour « ${esc(terme)} » dans le Bazar. Dites « publie ${esc(terme)} à [prix] dans le Bazar » pour le publier.`;
-    return `🛍️ <b>${res.length} annonce${res.length>1?'s':''}</b> dans le Bazar :${listeIA(res.slice(0,6).map(b=>`<b>${esc(b.titre)}</b> — ${esc(b.auteur)} (${esc(b.zone)}) — ${b.type==='donner'?'gratuit':(b.prix>0?money(b.prix)+' F':'prix à définir')}`))}${boutonIA('Ouvrir le Bazar','bazar')}`;
+    return `🛍️ <b>${res.length} annonce${res.length>1?'s':''}</b> dans le Bazar :${listeIA(res.slice(0,6).map(b=>`<b style="text-decoration:underline;cursor:pointer;color:#1E3A5F;" onclick="ouvrirResultatIA('bazar','${b.id}')">${esc(b.titre)} ›</b> — ${esc(b.auteur)} (${esc(b.zone)}) — ${b.type==='donner'?'gratuit':(b.prix>0?money(b.prix)+' F':'prix à définir')}`))}${boutonIA('Ouvrir le Bazar','bazar')}`;
   }
   if(canal==='b2b'){
     if(role!=='vendeur') return "Le B2B est réservé aux vendeurs. Je peux chercher dans la boutique B2C ou dans le Bazar.";
     const res = await chercherB2BIA(terme);
     if(!res.length) return `Aucune offre de gros pour « ${esc(terme)} ». Ouvrez le B2B pour envoyer une demande aux vendeurs.${boutonIA('Ouvrir le B2B','b2b')}`;
-    return `🏢 <b>${res.length} offre${res.length>1?'s':''} de gros</b> :${listeIA(res.slice(0,6).map(b=>`<b>${esc(b.produit)}</b> — ${esc(b.vendeur_nom)} (${esc(b.zone)}) — ${money(b.prix_unitaire)} F/unité, min. ${b.quantite_min}`))}${boutonIA('Ouvrir le B2B','b2b')}`;
+    return `🏢 <b>${res.length} offre${res.length>1?'s':''} de gros</b> :${listeIA(res.slice(0,6).map(b=>`<b style="text-decoration:underline;cursor:pointer;color:#1E3A5F;" onclick="ouvrirResultatIA('b2b','${b.id}')">${esc(b.produit)} ›</b> — ${esc(b.vendeur_nom)} (${esc(b.zone)}) — ${money(b.prix_unitaire)} F/unité, min. ${b.quantite_min}`))}${boutonIA('Ouvrir le B2B','b2b')}`;
   }
   const res = await chercherB2C(terme);
   if(res.length){
-    const aff = res.slice(0,5).map(r => `<b>${esc(r.c.produit)}</b> — ${esc(r.c.vendeurNom)} (${esc(r.c.zone)}) — ${displayPrice(r.c.prix, r.c.prixDevise)}`);
+    const aff = res.slice(0,5).map(r => `<b style="text-decoration:underline;cursor:pointer;color:#1E3A5F;" onclick="ouvrirResultatIA('b2c','${r.c.id}')">${esc(r.c.produit)} ›</b> — ${esc(r.c.vendeurNom)} (${esc(r.c.zone)}) — ${displayPrice(r.c.prix, r.c.prixDevise)}`);
     return `🏪 <b>${res.length} offre${res.length>1?'s':''}</b> en B2C, la moins chère en premier :${listeIA(aff)}${role==='client' ? `<div style="margin-top:6px;"><button type="button" onclick="fermerIA();app.tab='search';renderApp();setTimeout(()=>runSearch('${esc(terme).replace(/'/g,'')}'),150)" style="background:#1E3A5F;color:#fff;border:none;border-radius:8px;padding:6px 11px;font-size:11px;font-weight:700;cursor:pointer;">Voir et acheter</button></div>` : ''}`;
   }
   if(role==='client'){
@@ -2953,6 +3043,22 @@ async function moteurIA(orig){
     return `Personne ne propose « ${esc(terme)} » pour l'instant. J'envoie une vraie demande aux vendeurs (One Seek AI).`;
   }
   return `Aucun résultat pour « ${esc(terme)} » dans la boutique B2C. Essayez « cherche ${esc(terme)} dans le Bazar ».`;
+}
+
+async function ouvrirResultatIA(type, id){
+  try{
+    if(type==='b2c'){
+      const c = (await fetchCatalogueAll()).find(x => x.id===id); if(!c) return;
+      if(app.role==='client'){ renderProductDetail(c); return; }
+      renderDetailModal(esc(c.produit), [['Prix', money(c.prix)+' '+(c.prixDevise||'XOF')], ['Vendeur', c.vendeurNom], ['Zone', c.zone], ['Stock', String(c.stock)], ['Publié le', new Date(c.createdAt).toLocaleDateString('fr-FR')]]);
+    } else if(type==='bazar'){
+      const b = (await fetchBazarAll()).find(x => x.id===id); if(!b) return;
+      renderDetailModal(esc(b.titre), [['Type', b.type], ['Prix', b.type==='donner' ? 'Gratuit' : (b.prix>0 ? money(b.prix)+' F' : 'À définir')], ['Publié par', b.auteur], ['Zone', b.zone]]);
+    } else {
+      const { data } = await sbClient.from('app_b2b').select('*').eq('id', id).maybeSingle(); if(!data) return;
+      renderDetailModal(esc(data.produit), [['Prix unitaire', money(data.prix_unitaire)+' F'], ['Quantité minimale', String(data.quantite_min)], ['Vendeur', data.vendeur_nom], ['Zone', data.zone]]);
+    }
+  }catch(e){ console.error(e); }
 }
 
 async function sendAIMessage(){
